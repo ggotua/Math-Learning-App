@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკის შესწავლა - რიცხვითი ღერძი</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'BPG Nino Mtavruli', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom right, #e0e7ff, #f3e8ff);
+            min-height: 100vh;
+        }
+        @keyframes trainMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(var(--move-distance)); }
+        }
+        .train-animate {
+            animation: trainMove 1.5s ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .pulse-animate {
+            animation: pulse 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TRANSLATIONS = {
+            title: "მათემატიკის შესწავლა - რიცხვითი ღერძი",
+            subtitle: "მოდული 1: რიცხვების გაგება",
+            question: "კითხვა",
+            of: "-დან",
+            station: "სადგური",
+            correct: "სწორია! შესანიშნავი სამუშაოა!",
+            incorrect: "ჯერ არ არის სწორი. ვცადოთ ხელახლა!",
+            nextQuestion: "შემდეგი კითხვა",
+            tryAgain: "სცადეთ ხელახლა",
+            lessonComplete: "გაკვეთილი დასრულებულია!",
+            starsEarned: "მიღებული ვარსკვლავები",
+            startOver: "დაიწყეთ თავიდან",
+            watchDemo: "დემოს ნახვა",
+            clickStation: "დააწკაპუნეთ სადგურზე, სადაც მატარებელი უნდა გაჩერდეს",
+            trainAt: "მატარებელი სადგურზეა",
+            itMoves: "მატარებელი მოძრაობს",
+            stationsForward: "სადგურებით წინ",
+            stationsBackward: "სადგურებით უკან",
+            whereStop: "სად ჩერდება?",
+            lookForNumber: "მოძებნე რიცხვი",
+            onLine: "ღერძზე",
+            startAt: "დაიწყე",
+            thenCount: "შემდეგ დაითვალე",
+            countFrom: "დათვალე",
+            countBackward: "დათვალე უკუთვლით"
+        };
+
+        // Icon components
+        const Train = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="4" y="6" width="16" height="12" rx="2"/>
+                <path d="M4 11h16M8 6v5M16 6v5"/>
+                <circle cx="9" cy="18" r="1"/>
+                <circle cx="15" cy="18" r="1"/>
+            </svg>
+        );
+
+        const Check = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        );
+
+        const X = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const ArrowRight = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+        );
+
+        const Star = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        const PlayCircle = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="10 8 16 12 10 16 10 8"/>
+            </svg>
+        );
+
+        // Generate random question
+        const generateQuestion = (difficulty = 1) => {
+            const minRange = 0;
+            const maxRange = difficulty === 1 ? 10 : 20;
+            
+            const questionType = Math.random() > 0.3 ? 'movement' : 'identify';
+            
+            if (questionType === 'identify') {
+                const position = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
+                return {
+                    type: 'identify',
+                    question: `${TRANSLATIONS.trainAt} ${position}. დააწკაპუნეთ სადგურზე ${position}.`,
+                    trainPosition: position,
+                    correctAnswer: position,
+                    range: [minRange, maxRange],
+                    hint: `${TRANSLATIONS.lookForNumber} ${position} ${TRANSLATIONS.onLine}`
+                };
+            } else {
+                // Movement question
+                const startPos = Math.floor(Math.random() * (maxRange - 3 - minRange - 3 + 1)) + minRange + 3;
+                const isForward = Math.random() > 0.5;
+                const movement = Math.floor(Math.random() * 4) + 1; // 1-4 stations
+                const direction = isForward ? movement : -movement;
+                const endPos = startPos + direction;
+                
+                // Ensure endPos is in range
+                if (endPos < minRange || endPos > maxRange) {
+                    return generateQuestion(difficulty); // Regenerate if out of range
+                }
+                
+                const directionText = isForward ? TRANSLATIONS.stationsForward : TRANSLATIONS.stationsBackward;
+                
+                return {
+                    type: 'movement',
+                    question: `${TRANSLATIONS.trainAt} ${startPos}. ${TRANSLATIONS.itMoves} ${Math.abs(movement)} ${directionText}. ${TRANSLATIONS.whereStop}`,
+                    trainPosition: startPos,
+                    movement: direction,
+                    correctAnswer: endPos,
+                    range: [minRange, maxRange],
+                    hint: `${TRANSLATIONS.startAt} ${startPos}, ${TRANSLATIONS.thenCount}: ${startPos + (isForward ? 1 : -1) * 1}${Math.abs(movement) > 1 ? ', ' + (startPos + (isForward ? 1 : -1) * 2) : ''}... → ${endPos}`
+                };
+            }
+        };
+
+        const MathLearningApp = () => {
+            const [questions, setQuestions] = useState([]);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [attempts, setAttempts] = useState(0);
+            const [starsEarned, setStarsEarned] = useState(0);
+            const [lessonComplete, setLessonComplete] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [showDemo, setShowDemo] = useState(true);
+            const [demoStep, setDemoStep] = useState(0);
+
+            // Generate questions on mount
+            useEffect(() => {
+                const newQuestions = Array.from({ length: 5 }, () => generateQuestion(1));
+                setQuestions(newQuestions);
+            }, []);
+
+            useEffect(() => {
+                if (showDemo && demoStep < 3) {
+                    const timer = setTimeout(() => {
+                        setDemoStep(demoStep + 1);
+                    }, 2000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showDemo, demoStep]);
+
+            if (questions.length === 0) {
+                return <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-2xl">იტვირთება...</div>
+                </div>;
+            }
+
+            const currentQuestion = questions[questionIndex];
+
+            const handleStationClick = (stationNumber) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(stationNumber);
+                setShowFeedback(true);
+                
+                if (stationNumber === currentQuestion.correctAnswer) {
+                    setIsCorrect(true);
+                    const stars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+                    setStarsEarned(starsEarned + stars);
+                } else {
+                    setIsCorrect(false);
+                    setAttempts(attempts + 1);
+                    if (attempts >= 1) {
+                        setShowHint(true);
+                    }
+                }
+            };
+
+            const handleNext = () => {
+                if (questionIndex < questions.length - 1) {
+                    setQuestionIndex(questionIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowFeedback(false);
+                    setIsCorrect(false);
+                    setAttempts(0);
+                    setShowHint(false);
+                } else {
+                    setLessonComplete(true);
+                }
+            };
+
+            const handleTryAgain = () => {
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setShowHint(false);
+            };
+
+            const handleStartOver = () => {
+                const newQuestions = Array.from({ length: 5 }, () => generateQuestion(1));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setLessonComplete(false);
+                setStarsEarned(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setAttempts(0);
+                setShowDemo(false);
+            };
+
+            const renderNumberLine = (highlightPath = false) => {
+                const stations = [];
+                const range = currentQuestion.range;
+                
+                for (let i = range[0]; i <= range[1]; i++) {
+                    const isTrainHere = i === currentQuestion.trainPosition;
+                    const isSelected = i === selectedAnswer;
+                    const isCorrectAnswer = i === currentQuestion.correctAnswer;
+                    
+                    // Highlight path for hint
+                    let isInPath = false;
+                    if (highlightPath && showFeedback && !isCorrect && currentQuestion.type === 'movement') {
+                        const start = currentQuestion.trainPosition;
+                        const end = currentQuestion.correctAnswer;
+                        isInPath = (start < end && i >= start && i <= end) || (start > end && i <= start && i >= end);
+                    }
+                    
+                    stations.push(
+                        <div key={i} className="flex flex-col items-center">
+                            <div
+                                onClick={() => handleStationClick(i)}
+                                className={`
+                                    w-12 h-12 rounded-full border-4 cursor-pointer transition-all
+                                    flex items-center justify-center font-bold text-lg
+                                    ${isTrainHere ? 'border-blue-500 bg-blue-100' : 'border-gray-400 bg-white'}
+                                    ${isInPath ? 'border-yellow-400 bg-yellow-50' : ''}
+                                    ${isSelected && showFeedback 
+                                        ? (isCorrectAnswer ? 'border-green-500 bg-green-100 pulse-animate' : 'border-red-500 bg-red-100')
+                                        : 'hover:border-blue-300 hover:bg-blue-50'
+                                    }
+                                `}
+                            >
+                                {isTrainHere && <Train className="w-6 h-6 text-blue-600" />}
+                                {isSelected && showFeedback && (
+                                    isCorrectAnswer 
+                                        ? <Check className="w-6 h-6 text-green-600" /> 
+                                        : <X className="w-6 h-6 text-red-600" />
+                                )}
+                            </div>
+                            
+                            <div className={`mt-2 text-lg font-semibold ${isInPath ? 'text-yellow-600' : 'text-gray-700'}`}>
+                                {i}
+                            </div>
+                        </div>
+                    );
+                }
+                
+                return (
+                    <div className="relative">
+                        <div className="absolute top-6 left-6 right-6 h-1 bg-gray-400" />
+                        <div className="flex justify-between px-2">
+                            {stations}
+                        </div>
+                    </div>
+                );
+            };
+
+            // Demo screen
+            if (showDemo) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+                        <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+                            {TRANSLATIONS.watchDemo}
+                        </h2>
+                        
+                        <div className="mb-6 p-6 bg-blue-50 rounded-lg">
+                            {demoStep === 0 && (
+                                <div className="text-center">
+                                    <p className="text-xl mb-4">🚂 მატარებელი სადგურებს შორის მოძრაობს</p>
+                                    <p className="text-lg text-gray-700">თითოეული რიცხვი არის სადგური</p>
+                                </div>
+                            )}
+                            {demoStep === 1 && (
+                                <div className="text-center">
+                                    <p className="text-xl mb-4">👆 დააწკაპუნეთ სწორ სადგურზე</p>
+                                    <p className="text-lg text-gray-700">მწვანე ✓ = სწორია!</p>
+                                </div>
+                            )}
+                            {demoStep >= 2 && (
+                                <div className="text-center">
+                                    <p className="text-xl mb-4">⭐ მიიღეთ ვარსკვლავები!</p>
+                                    <p className="text-lg text-gray-700">პირველი მცდელობა = 3 ⭐</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mb-8 p-8 bg-gray-50 rounded-lg">
+                            <div className="relative">
+                                <div className="absolute top-6 left-6 right-6 h-1 bg-gray-400" />
+                                <div className="flex justify-between px-2">
+                                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                                        <div key={i} className="flex flex-col items-center">
+                                            <div className="w-12 h-12 rounded-full border-4 border-gray-400 bg-white flex items-center justify-center">
+                                                {i === 2 && demoStep >= 0 && <Train className="w-6 h-6 text-blue-600" />}
+                                            </div>
+                                            <div className="mt-2 text-lg font-semibold text-gray-700">{i}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2 mx-auto"
+                            >
+                                დავიწყოთ!
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (lessonComplete) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow-xl">
+                        <div className="text-center">
+                            <div className="text-6xl mb-4">🎉</div>
+                            <h2 className="text-3xl font-bold text-green-600 mb-4">
+                                {TRANSLATIONS.lessonComplete}
+                            </h2>
+                            <div className="flex justify-center gap-2 mb-6">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                            <p className="text-xl text-gray-700 mb-6">
+                                {TRANSLATIONS.starsEarned}: {starsEarned}
+                            </p>
+                            <button
+                                onClick={handleStartOver}
+                                className="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                            >
+                                {TRANSLATIONS.startOver}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-xl">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                            {TRANSLATIONS.title}
+                        </h1>
+                        <p className="text-lg text-gray-600">
+                            {TRANSLATIONS.subtitle}
+                        </p>
+                        <div className="mt-4 flex items-center gap-2">
+                            <div className="text-sm text-gray-600">
+                                {TRANSLATIONS.question} {questionIndex + 1} {questions.length}{TRANSLATIONS.of}
+                            </div>
+                            <div className="flex gap-1">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mb-8 p-6 bg-blue-50 rounded-lg shadow-md">
+                        <p className="text-xl font-semibold text-gray-800 mb-4">
+                            {currentQuestion.question}
+                        </p>
+                        {showHint && !isCorrect && (
+                            <div className="p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                                <p className="text-yellow-800">
+                                    💡 {currentQuestion.hint}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8 p-8 bg-gray-50 rounded-lg shadow-md">
+                        {renderNumberLine(showHint && !isCorrect)}
+                    </div>
+
+                    {showFeedback && (
+                        <div className={`
+                            p-6 rounded-lg shadow-md mb-6
+                            ${isCorrect ? 'bg-green-100 border-2 border-green-400' : 'bg-red-100 border-2 border-red-400'}
+                        `}>
+                            <div className="flex items-center gap-3">
+                                {isCorrect ? (
+                                    <>
+                                        <Check className="w-8 h-8 text-green-600" />
+                                        <span className="text-xl font-semibold text-green-800">
+                                            {TRANSLATIONS.correct}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <X className="w-8 h-8 text-red-600" />
+                                        <span className="text-xl font-semibold text-red-800">
+                                            {TRANSLATIONS.incorrect}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 justify-center">
+                        {showFeedback && isCorrect && (
+                            <button
+                                onClick={handleNext}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                            >
+                                {questionIndex < questions.length - 1 ? TRANSLATIONS.nextQuestion : TRANSLATIONS.lessonComplete}
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        )}
+                        
+                        {showFeedback && !isCorrect && (
+                            <button
+                                onClick={handleTryAgain}
+                                className="px-8 py-4 bg-blue-500 text-white rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                {TRANSLATIONS.tryAgain}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MathLearningApp />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკის შესწავლა - წილადები</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'BPG Nino Mtavruli', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom right, #fef3c7, #dbeafe);
+            min-height: 100vh;
+        }
+        .fraction-display {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .fraction-line {
+            width: 100%;
+            height: 2px;
+            background: #374151;
+            margin: 2px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TRANSLATIONS = {
+            title: "მათემატიკის შესწავლა - წილადები",
+            subtitle: "მოდული 3: წილადების გაგება",
+            fractions: "წილადები",
+            part: "ნაწილი",
+            whole: "მთელი",
+            half: "ნახევარი",
+            quarter: "მეოთხედი",
+            third: "მესამედი",
+            outOf: "-დან",
+            whichFraction: "რომელი წილადია გამოსახული?",
+            placeOnLine: "მოათავსე წილადი რიცხვით ღერძზე",
+            theseEqual: "ეს წილადები ტოლია",
+            whichBigger: "რომელია უფრო დიდი?",
+            addFractions: "შეკრიბე წილადები",
+            isEqualTo: "ტოლია",
+            question: "კითხვა",
+            of: "-დან",
+            correct: "სწორია! შესანიშნავი სამუშაოა!",
+            incorrect: "ჯერ არ არის სწორი. ვცადოთ ხელახლა!",
+            nextQuestion: "შემდეგი კითხვა",
+            tryAgain: "სცადეთ ხელახლა",
+            lessonComplete: "გაკვეთილი დასრულებულია!",
+            starsEarned: "მიღებული ვარსკვლავები",
+            startOver: "დაიწყეთ თავიდან",
+            watchDemo: "დემოს ნახვა",
+            level: "დონე"
+        };
+
+        const Check = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        );
+
+        const X = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const ArrowRight = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+        );
+
+        const Star = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        const PizzaFraction = ({ numerator, denominator, filled }) => {
+            const slices = [];
+            const anglePerSlice = 360 / denominator;
+            
+            for (let i = 0; i < denominator; i++) {
+                const isFilled = i < filled;
+                const rotation = i * anglePerSlice;
+                const startAngle = rotation;
+                const endAngle = rotation + anglePerSlice;
+                
+                const radius = 75;
+                const centerX = 75;
+                const centerY = 75;
+                
+                const startX = centerX + radius * Math.cos((startAngle - 90) * Math.PI / 180);
+                const startY = centerY + radius * Math.sin((startAngle - 90) * Math.PI / 180);
+                const endX = centerX + radius * Math.cos((endAngle - 90) * Math.PI / 180);
+                const endY = centerY + radius * Math.sin((endAngle - 90) * Math.PI / 180);
+                
+                const largeArcFlag = anglePerSlice > 180 ? 1 : 0;
+                const pathData = `M ${centerX} ${centerY} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endX} ${endY} Z`;
+                
+                slices.push(
+                    <path
+                        key={i}
+                        d={pathData}
+                        fill={isFilled ? '#f59e0b' : '#fef3c7'}
+                        stroke="#d97706"
+                        strokeWidth="2"
+                    />
+                );
+            }
+            
+            return (
+                <svg width="150" height="150" viewBox="0 0 150 150">
+                    <circle cx="75" cy="75" r="75" fill="none" stroke="#d97706" strokeWidth="3"/>
+                    {slices}
+                </svg>
+            );
+        };
+
+        const CircleFraction = ({ numerator, denominator, filled }) => {
+            const segments = [];
+            const anglePerSegment = 360 / denominator;
+            
+            for (let i = 0; i < denominator; i++) {
+                const isFilled = i < filled;
+                const rotation = i * anglePerSegment;
+                const startAngle = rotation;
+                const endAngle = rotation + anglePerSegment;
+                
+                const radius = 60;
+                const centerX = 60;
+                const centerY = 60;
+                
+                const startX = centerX + radius * Math.cos((startAngle - 90) * Math.PI / 180);
+                const startY = centerY + radius * Math.sin((startAngle - 90) * Math.PI / 180);
+                const endX = centerX + radius * Math.cos((endAngle - 90) * Math.PI / 180);
+                const endY = centerY + radius * Math.sin((endAngle - 90) * Math.PI / 180);
+                
+                const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+                const pathData = `M ${centerX} ${centerY} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endX} ${endY} Z`;
+                
+                segments.push(
+                    <path
+                        key={i}
+                        d={pathData}
+                        fill={isFilled ? '#10b981' : '#d1fae5'}
+                        stroke="#059669"
+                        strokeWidth="2"
+                    />
+                );
+            }
+            
+            return (
+                <svg width="120" height="120" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="60" fill="none" stroke="#059669" strokeWidth="3"/>
+                    {segments}
+                </svg>
+            );
+        };
+
+        const NumberLineFraction = ({ denominator, onSelect, selectedValue, showFeedback, correctValue }) => {
+            const positions = [];
+            
+            for (let i = 0; i <= denominator; i++) {
+                const value = i / denominator;
+                const valueStr = `${i}/${denominator}`;
+                const isCorrect = Math.abs(value - correctValue) < 0.01;
+                const isSelected = selectedValue === valueStr;
+                
+                positions.push(
+                    <div key={i} className="flex flex-col items-center cursor-pointer" onClick={() => onSelect(valueStr)}>
+                        <div
+                            className={`
+                                w-12 h-12 rounded-full border-4 transition-all
+                                flex items-center justify-center
+                                ${isSelected && showFeedback && isCorrect ? 'border-green-500 bg-green-100' : ''}
+                                ${isSelected && showFeedback && !isCorrect ? 'border-red-500 bg-red-100' : ''}
+                                ${!showFeedback ? 'border-gray-400 bg-white hover:border-blue-400 hover:bg-blue-50' : 'border-gray-400 bg-white'}
+                            `}
+                        >
+                            {isSelected && showFeedback && (isCorrect ? '✓' : '✗')}
+                        </div>
+                        <div className="mt-2 text-sm font-semibold text-gray-700">
+                            {valueStr}
+                        </div>
+                    </div>
+                );
+            }
+            
+            return (
+                <div className="relative px-8">
+                    <div className="absolute top-6 left-8 right-8 h-1 bg-gray-400" />
+                    <div className="flex justify-between">
+                        {positions}
+                    </div>
+                </div>
+            );
+        };
+
+        const FractionDisplay = ({ numerator, denominator }) => (
+            <div className="fraction-display">
+                <div>{numerator}</div>
+                <div className="fraction-line"></div>
+                <div>{denominator}</div>
+            </div>
+        );
+
+        const generateQuestion = (level = 1) => {
+            if (level === 1) {
+                const fractions = [
+                    { n: 1, d: 2 }, { n: 1, d: 3 }, { n: 1, d: 4 },
+                    { n: 2, d: 3 }, { n: 2, d: 4 }, { n: 3, d: 4 }
+                ];
+                const frac = fractions[Math.floor(Math.random() * fractions.length)];
+                
+                return {
+                    type: 'identify',
+                    numerator: frac.n,
+                    denominator: frac.d,
+                    question: `${TRANSLATIONS.whichFraction}`,
+                    correctAnswer: `${frac.n}/${frac.d}`,
+                    hint: `${frac.d}${TRANSLATIONS.outOf} ${frac.n}`,
+                    level
+                };
+            } else if (level === 2) {
+                const fractions = [
+                    { n: 1, d: 2 }, { n: 1, d: 4 }, { n: 3, d: 4 },
+                    { n: 1, d: 3 }, { n: 2, d: 3 }
+                ];
+                const frac = fractions[Math.floor(Math.random() * fractions.length)];
+                
+                return {
+                    type: 'numberline',
+                    numerator: frac.n,
+                    denominator: frac.d,
+                    question: `${TRANSLATIONS.placeOnLine}: ${frac.n}/${frac.d}`,
+                    correctAnswer: `${frac.n}/${frac.d}`,
+                    correctValue: frac.n / frac.d,
+                    hint: `${frac.d}${TRANSLATIONS.outOf} ${frac.n} ${TRANSLATIONS.part}`,
+                    level
+                };
+            } else if (level === 3) {
+                const equivalents = [
+                    [{ n: 1, d: 2 }, { n: 2, d: 4 }, { n: 3, d: 6 }],
+                    [{ n: 1, d: 3 }, { n: 2, d: 6 }],
+                    [{ n: 2, d: 3 }, { n: 4, d: 6 }],
+                    [{ n: 1, d: 4 }, { n: 2, d: 8 }]
+                ];
+                const set = equivalents[Math.floor(Math.random() * equivalents.length)];
+                const frac1 = set[0];
+                const frac2 = set[Math.floor(Math.random() * (set.length - 1)) + 1];
+                
+                return {
+                    type: 'equivalent',
+                    numerator: frac1.n,
+                    denominator: frac1.d,
+                    numerator2: frac2.n,
+                    denominator2: frac2.d,
+                    question: `რომელი წილადი ${TRANSLATIONS.isEqualTo} ${frac1.n}/${frac1.d}?`,
+                    correctAnswer: `${frac2.n}/${frac2.d}`,
+                    hint: `${TRANSLATIONS.theseEqual}`,
+                    level
+                };
+            } else if (level === 4) {
+                const pairs = [
+                    [{ n: 1, d: 2 }, { n: 1, d: 3 }],
+                    [{ n: 2, d: 3 }, { n: 3, d: 4 }],
+                    [{ n: 1, d: 4 }, { n: 1, d: 2 }],
+                    [{ n: 3, d: 4 }, { n: 2, d: 3 }]
+                ];
+                const pair = pairs[Math.floor(Math.random() * pairs.length)];
+                
+                return {
+                    type: 'compare',
+                    numerator: pair[0].n,
+                    denominator: pair[0].d,
+                    numerator2: pair[1].n,
+                    denominator2: pair[1].d,
+                    question: `${TRANSLATIONS.whichBigger}`,
+                    correctAnswer: (pair[0].n / pair[0].d) > (pair[1].n / pair[1].d) 
+                        ? `${pair[0].n}/${pair[0].d}` 
+                        : `${pair[1].n}/${pair[1].d}`,
+                    hint: `შეადარეთ ორივე წილადი`,
+                    level
+                };
+            } else if (level === 5) {
+                const denominators = [2, 3, 4, 6];
+                const denom = denominators[Math.floor(Math.random() * denominators.length)];
+                const num1 = Math.floor(Math.random() * (denom - 1)) + 1; // 1 to denom-1
+                const maxNum2 = denom - num1 - 1; // Leave room so sum doesn't equal denominator
+                const num2 = Math.floor(Math.random() * Math.max(1, maxNum2)) + 1; // At least 1
+                
+                return {
+                    type: 'add',
+                    numerator: num1,
+                    denominator: denom,
+                    numerator2: num2,
+                    denominator2: denom,
+                    question: `${num1}/${denom} + ${num2}/${denom} = ?`,
+                    correctAnswer: `${num1 + num2}/${denom}`,
+                    hint: `${TRANSLATIONS.addFractions}`,
+                    level
+                };
+            } else if (level === 6) {
+                // Level 6: Different denominators with step-by-step
+                const pairs = [
+                    [{ n: 1, d: 2 }, { n: 1, d: 4 }], // Common: 4
+                    [{ n: 1, d: 3 }, { n: 1, d: 6 }], // Common: 6
+                    [{ n: 2, d: 3 }, { n: 1, d: 6 }], // Common: 6
+                    [{ n: 1, d: 2 }, { n: 1, d: 6 }], // Common: 6
+                    [{ n: 1, d: 4 }, { n: 1, d: 2 }]  // Common: 4
+                ];
+                const pair = pairs[Math.floor(Math.random() * pairs.length)];
+                const frac1 = pair[0];
+                const frac2 = pair[1];
+                
+                const lcd = Math.max(frac1.d, frac2.d);
+                const newNum1 = frac1.n * (lcd / frac1.d);
+                const newNum2 = frac2.n * (lcd / frac2.d);
+                const resultNum = newNum1 + newNum2;
+                
+                return {
+                    type: 'addDifferent',
+                    numerator: frac1.n,
+                    denominator: frac1.d,
+                    numerator2: frac2.n,
+                    denominator2: frac2.d,
+                    lcd: lcd,
+                    newNum1: newNum1,
+                    newNum2: newNum2,
+                    question: `${frac1.n}/${frac1.d} + ${frac2.n}/${frac2.d} = ?`,
+                    correctAnswer: `${resultNum}/${lcd}`,
+                    hint: `საერთო მნიშვნელი: ${lcd}`,
+                    steps: [
+                        `ნაბიჯი 1: საერთო მნიშვნელი არის ${lcd}`,
+                        `ნაბიჯი 2: ${frac1.n}/${frac1.d} = ${newNum1}/${lcd}`,
+                        `ნაბიჯი 3: ${frac2.n}/${frac2.d} = ${newNum2}/${lcd}`,
+                        `ნაბიჯი 4: ${newNum1}/${lcd} + ${newNum2}/${lcd} = ${resultNum}/${lcd}`
+                    ],
+                    level
+                };
+            } else {
+                // Level 7: Decimals
+                const problems = [
+                    { frac: { n: 1, d: 2 }, decimal: '0.5', type: 'toDecimal' },
+                    { frac: { n: 1, d: 4 }, decimal: '0.25', type: 'toDecimal' },
+                    { frac: { n: 3, d: 4 }, decimal: '0.75', type: 'toDecimal' },
+                    { frac: { n: 1, d: 10 }, decimal: '0.1', type: 'toDecimal' },
+                    { decimal: '0.5', frac: { n: 1, d: 2 }, type: 'toFraction' },
+                    { decimal: '0.25', frac: { n: 1, d: 4 }, type: 'toFraction' },
+                    { decimal: '0.75', frac: { n: 3, d: 4 }, type: 'toFraction' }
+                ];
+                const problem = problems[Math.floor(Math.random() * problems.length)];
+                
+                if (problem.type === 'toDecimal') {
+                    return {
+                        type: 'toDecimal',
+                        numerator: problem.frac.n,
+                        denominator: problem.frac.d,
+                        decimal: problem.decimal,
+                        question: `${problem.frac.n}/${problem.frac.d} = ? (ათწილადი)`,
+                        correctAnswer: problem.decimal,
+                        hint: `${problem.frac.n} ÷ ${problem.frac.d} = ${problem.decimal}`,
+                        level
+                    };
+                } else {
+                    return {
+                        type: 'toFraction',
+                        decimal: problem.decimal,
+                        numerator: problem.frac.n,
+                        denominator: problem.frac.d,
+                        question: `${problem.decimal} = ? (წილადი)`,
+                        correctAnswer: `${problem.frac.n}/${problem.frac.d}`,
+                        hint: `${problem.decimal} = ${problem.frac.n}/${problem.frac.d}`,
+                        level
+                    };
+                }
+            }
+        };
+
+        const FractionsApp = () => {
+            const [currentLevel, setCurrentLevel] = useState(1);
+            const [questions, setQuestions] = useState([]);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [attempts, setAttempts] = useState(0);
+            const [starsEarned, setStarsEarned] = useState(0);
+            const [lessonComplete, setLessonComplete] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [showDemo, setShowDemo] = useState(true);
+            const [demoStep, setDemoStep] = useState(0);
+
+            useEffect(() => {
+                const newQuestions = Array.from({ length: 5 }, () => generateQuestion(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setAttempts(0);
+                setShowHint(false);
+                setLessonComplete(false);
+            }, [currentLevel]);
+
+            useEffect(() => {
+                if (showDemo && demoStep < 3) {
+                    const timer = setTimeout(() => {
+                        setDemoStep(demoStep + 1);
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showDemo, demoStep]);
+
+            if (questions.length === 0) {
+                return <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-2xl">იტვირთება...</div>
+                </div>;
+            }
+
+            const currentQuestion = questions[questionIndex];
+
+            const generateAnswerOptions = () => {
+                const options = new Set();
+                options.add(currentQuestion.correctAnswer);
+                
+                let attempts = 0;
+                while (options.size < 4 && attempts < 20) {
+                    attempts++;
+                    let wrong;
+                    
+                    if (currentQuestion.type === 'identify' || currentQuestion.type === 'equivalent') {
+                        const wrongN = Math.max(1, currentQuestion.numerator + (Math.random() > 0.5 ? 1 : -1));
+                        const wrongD = currentQuestion.denominator + (Math.random() > 0.5 ? 1 : -1);
+                        wrong = `${wrongN}/${Math.max(2, wrongD)}`;
+                    } else if (currentQuestion.type === 'compare') {
+                        wrong = currentQuestion.correctAnswer === `${currentQuestion.numerator}/${currentQuestion.denominator}`
+                            ? `${currentQuestion.numerator2}/${currentQuestion.denominator2}`
+                            : `${currentQuestion.numerator}/${currentQuestion.denominator}`;
+                    } else if (currentQuestion.type === 'add' || currentQuestion.type === 'addDifferent') {
+                        const parts = currentQuestion.correctAnswer.split('/');
+                        const wrongSum = parseInt(parts[0]) + (Math.random() > 0.5 ? 1 : -1);
+                        wrong = `${Math.max(1, wrongSum)}/${parts[1]}`;
+                    } else if (currentQuestion.type === 'toDecimal') {
+                        const decVal = parseFloat(currentQuestion.decimal);
+                        const offset = [0.25, -0.25, 0.5, -0.5][Math.floor(Math.random() * 4)];
+                        const wrongDec = Math.max(0, Math.min(1, decVal + offset));
+                        wrong = wrongDec.toString();
+                    } else if (currentQuestion.type === 'toFraction') {
+                        const wrongN = Math.max(1, currentQuestion.numerator + (Math.random() > 0.5 ? 1 : -1));
+                        wrong = `${wrongN}/${currentQuestion.denominator}`;
+                    }
+                    
+                    if (wrong && wrong !== currentQuestion.correctAnswer) {
+                        options.add(wrong);
+                    }
+                }
+                
+                while (options.size < 4) {
+                    if (currentQuestion.type === 'toDecimal') {
+                        options.add((Math.floor(Math.random() * 10) / 10).toFixed(1));
+                    } else {
+                        options.add(`${Math.floor(Math.random() * 5) + 1}/${Math.floor(Math.random() * 6) + 2}`);
+                    }
+                }
+                
+                return Array.from(options).slice(0, 4).sort(() => Math.random() - 0.5);
+            };
+
+            const answerOptions = currentQuestion.type !== 'numberline' ? generateAnswerOptions() : [];
+
+            const handleAnswerClick = (answer) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(answer);
+                setShowFeedback(true);
+                
+                if (answer === currentQuestion.correctAnswer) {
+                    setIsCorrect(true);
+                    const stars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+                    setStarsEarned(starsEarned + stars);
+                } else {
+                    setIsCorrect(false);
+                    setAttempts(attempts + 1);
+                    if (attempts >= 1) {
+                        setShowHint(true);
+                    }
+                }
+            };
+
+            const handleNext = () => {
+                if (questionIndex < questions.length - 1) {
+                    setQuestionIndex(questionIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowFeedback(false);
+                    setIsCorrect(false);
+                    setAttempts(0);
+                    setShowHint(false);
+                } else {
+                    setLessonComplete(true);
+                }
+            };
+
+            const handleTryAgain = () => {
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setShowHint(false);
+            };
+
+            const handleStartOver = () => {
+                const newQuestions = Array.from({ length: 5 }, () => generateQuestion(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setLessonComplete(false);
+                setStarsEarned(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setAttempts(0);
+                setShowDemo(false);
+            };
+
+            const handleLevelChange = (level) => {
+                setCurrentLevel(level);
+                setStarsEarned(0);
+                setShowDemo(false);
+            };
+
+            const renderVisual = () => {
+                const { type, numerator, denominator, numerator2, denominator2 } = currentQuestion;
+                
+                if (type === 'numberline') {
+                    return (
+                        <NumberLineFraction 
+                            denominator={denominator}
+                            onSelect={handleAnswerClick}
+                            selectedValue={selectedAnswer}
+                            showFeedback={showFeedback}
+                            correctValue={currentQuestion.correctValue}
+                        />
+                    );
+                } else if (type === 'addDifferent') {
+                    return (
+                        <div>
+                            <div className="flex justify-center items-center gap-8 mb-6">
+                                <div className="text-center">
+                                    <CircleFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                                    <div className="mt-4">
+                                        <FractionDisplay numerator={numerator} denominator={denominator} />
+                                    </div>
+                                </div>
+                                <div className="text-3xl">+</div>
+                                <div className="text-center">
+                                    <CircleFraction numerator={numerator2} denominator={denominator2} filled={numerator2} />
+                                    <div className="mt-4">
+                                        <FractionDisplay numerator={numerator2} denominator={denominator2} />
+                                    </div>
+                                </div>
+                                <div className="text-3xl">=</div>
+                                <div className="text-3xl">?</div>
+                            </div>
+                            
+                            {showHint && !isCorrect && currentQuestion.steps && (
+                                <div className="p-6 bg-blue-50 rounded-lg">
+                                    <h3 className="font-bold text-lg mb-4">ნაბიჯ-ნაბიჯ:</h3>
+                                    {currentQuestion.steps.map((step, idx) => (
+                                        <div key={idx} className="mb-2 text-lg">
+                                            {step}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    );
+                } else if (type === 'toDecimal' || type === 'toFraction') {
+                    return (
+                        <div className="flex justify-center items-center gap-8">
+                            {type === 'toDecimal' ? (
+                                <>
+                                    <div className="text-center">
+                                        <CircleFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                                        <div className="mt-4">
+                                            <FractionDisplay numerator={numerator} denominator={denominator} />
+                                        </div>
+                                    </div>
+                                    <div className="text-3xl">=</div>
+                                    <div className="text-3xl">?</div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="text-4xl font-bold">{currentQuestion.decimal}</div>
+                                    <div className="text-3xl">=</div>
+                                    <div className="text-3xl">?</div>
+                                </>
+                            )}
+                        </div>
+                    );
+                } else if (type === 'equivalent') {
+                    return (
+                        <div className="flex justify-center items-center gap-8">
+                            <div className="text-center">
+                                <CircleFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                                <div className="mt-4">
+                                    <FractionDisplay numerator={numerator} denominator={denominator} />
+                                </div>
+                            </div>
+                            <div className="text-3xl">=</div>
+                            <div className="text-3xl">?</div>
+                        </div>
+                    );
+                } else if (type === 'compare') {
+                    return (
+                        <div className="flex justify-center items-center gap-8">
+                            <div className="text-center">
+                                <PizzaFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                                <div className="mt-4">
+                                    <FractionDisplay numerator={numerator} denominator={denominator} />
+                                </div>
+                            </div>
+                            <div className="text-3xl">?</div>
+                            <div className="text-center">
+                                <PizzaFraction numerator={numerator2} denominator={denominator2} filled={numerator2} />
+                                <div className="mt-4">
+                                    <FractionDisplay numerator={numerator2} denominator={denominator2} />
+                                </div>
+                            </div>
+                        </div>
+                    );
+                } else if (type === 'add') {
+                    return (
+                        <div className="flex justify-center items-center gap-8">
+                            <div className="text-center">
+                                <CircleFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                                <div className="mt-4">
+                                    <FractionDisplay numerator={numerator} denominator={denominator} />
+                                </div>
+                            </div>
+                            <div className="text-3xl">+</div>
+                            <div className="text-center">
+                                <CircleFraction numerator={numerator2} denominator={denominator2} filled={numerator2} />
+                                <div className="mt-4">
+                                    <FractionDisplay numerator={numerator2} denominator={denominator2} />
+                                </div>
+                            </div>
+                            <div className="text-3xl">=</div>
+                            <div className="text-3xl">?</div>
+                        </div>
+                    );
+                } else {
+                    return (
+                        <div className="flex justify-center">
+                            <PizzaFraction numerator={numerator} denominator={denominator} filled={numerator} />
+                        </div>
+                    );
+                }
+            };
+
+            if (showDemo) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+                        <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+                            {TRANSLATIONS.watchDemo} - {TRANSLATIONS.fractions}
+                        </h2>
+                        
+                        <div className="mb-6 p-6 bg-yellow-50 rounded-lg">
+                            {demoStep === 0 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">🍕</div>
+                                    <p className="text-xl mb-4">წილადი = {TRANSLATIONS.whole}-ის {TRANSLATIONS.part}</p>
+                                    <p className="text-lg text-gray-700">პიცა დაყოფილია ნაწილებად</p>
+                                </div>
+                            )}
+                            {demoStep === 1 && (
+                                <div className="text-center">
+                                    <div className="mb-6 flex justify-center">
+                                        <PizzaFraction numerator={1} denominator={2} filled={1} />
+                                    </div>
+                                    <p className="text-xl mb-4">1/2 = {TRANSLATIONS.half}</p>
+                                    <p className="text-lg text-gray-700">2{TRANSLATIONS.outOf} 1 {TRANSLATIONS.part}</p>
+                                </div>
+                            )}
+                            {demoStep >= 2 && (
+                                <div className="text-center">
+                                    <div className="mb-6 flex justify-center">
+                                        <PizzaFraction numerator={3} denominator={4} filled={3} />
+                                    </div>
+                                    <p className="text-xl mb-4">3/4 = სამი მეოთხედი</p>
+                                    <p className="text-lg text-gray-700">4{TRANSLATIONS.outOf} 3 {TRANSLATIONS.part}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2 mx-auto"
+                            >
+                                დავიწყოთ!
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (lessonComplete) {
+                const canProgress = currentLevel < 7 && starsEarned >= 10;
+                
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow-xl">
+                        <div className="text-center">
+                            <div className="text-6xl mb-4">🎉</div>
+                            <h2 className="text-3xl font-bold text-green-600 mb-4">
+                                {TRANSLATIONS.lessonComplete}
+                            </h2>
+                            <div className="flex justify-center gap-2 mb-6">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                            <p className="text-xl text-gray-700 mb-6">
+                                {TRANSLATIONS.starsEarned}: {starsEarned}
+                            </p>
+                            
+                            {canProgress && (
+                                <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                                    <p className="text-lg text-blue-800 mb-4">
+                                        🎊 შესანიშნავია! შეგიძლია გადახვიდე შემდეგ დონეზე!
+                                    </p>
+                                    <button
+                                        onClick={() => handleLevelChange(currentLevel + 1)}
+                                        className="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                                    >
+                                        შემდეგი დონე →
+                                    </button>
+                                </div>
+                            )}
+                            
+                            <button
+                                onClick={handleStartOver}
+                                className="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                            >
+                                {TRANSLATIONS.startOver}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-xl">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                            {TRANSLATIONS.title}
+                        </h1>
+                        <p className="text-lg text-gray-600 mb-4">
+                            {TRANSLATIONS.subtitle}
+                        </p>
+                        
+                        <div className="flex flex-wrap gap-2 mb-4">
+                            {[1, 2, 3, 4, 5, 6, 7].map((level) => (
+                                <button
+                                    key={level}
+                                    onClick={() => handleLevelChange(level)}
+                                    className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                                        currentLevel === level 
+                                            ? 'bg-blue-500 text-white' 
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    {TRANSLATIONS.level} {level}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm text-gray-600">
+                                {TRANSLATIONS.question} {questionIndex + 1} {questions.length}{TRANSLATIONS.of}
+                            </div>
+                            <div className="flex gap-1">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mb-8 p-6 bg-yellow-50 rounded-lg shadow-md">
+                        <p className="text-xl font-semibold text-gray-800 mb-4">
+                            {currentQuestion.question}
+                        </p>
+                        {showHint && !isCorrect && (
+                            <div className="p-4 bg-orange-50 border-l-4 border-orange-400 rounded mt-4">
+                                <p className="text-orange-800">
+                                    💡 {currentQuestion.hint}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8 p-8 bg-gray-50 rounded-lg shadow-md">
+                        {renderVisual()}
+                    </div>
+
+                    {currentQuestion.type !== 'numberline' && (
+                        <div className="mb-8 grid grid-cols-2 gap-4">
+                            {answerOptions.map((answer) => {
+                                const isSelected = selectedAnswer === answer;
+                                const isCorrectAnswer = answer === currentQuestion.correctAnswer;
+                                
+                                return (
+                                    <button
+                                        key={answer}
+                                        onClick={() => handleAnswerClick(answer)}
+                                        disabled={showFeedback}
+                                        className={`
+                                            p-6 rounded-lg border-4 font-bold text-2xl transition-all
+                                            ${!showFeedback ? 'hover:border-blue-400 hover:bg-blue-50 cursor-pointer' : ''}
+                                            ${isSelected && showFeedback && isCorrectAnswer 
+                                                ? 'border-green-500 bg-green-100' 
+                                                : isSelected && showFeedback && !isCorrectAnswer
+                                                ? 'border-red-500 bg-red-100'
+                                                : 'border-gray-300 bg-white'
+                                            }
+                                        `}
+                                    >
+                                        {currentQuestion.type === 'toDecimal' || !answer.includes('/') ? (
+                                            <div>{answer}</div>
+                                        ) : (
+                                            <FractionDisplay 
+                                                numerator={parseInt(answer.split('/')[0])} 
+                                                denominator={parseInt(answer.split('/')[1])} 
+                                            />
+                                        )}
+                                        {isSelected && showFeedback && (
+                                            <span className="ml-2">
+                                                {isCorrectAnswer ? '✓' : '✗'}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {showFeedback && (
+                        <div className={`
+                            p-6 rounded-lg shadow-md mb-6
+                            ${isCorrect ? 'bg-green-100 border-2 border-green-400' : 'bg-red-100 border-2 border-red-400'}
+                        `}>
+                            <div className="flex items-center gap-3">
+                                {isCorrect ? (
+                                    <>
+                                        <Check className="w-8 h-8 text-green-600" />
+                                        <span className="text-xl font-semibold text-green-800">
+                                            {TRANSLATIONS.correct}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <X className="w-8 h-8 text-red-600" />
+                                        <span className="text-xl font-semibold text-red-800">
+                                            {TRANSLATIONS.incorrect}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 justify-center">
+                        {showFeedback && isCorrect && (
+                            <button
+                                onClick={handleNext}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                            >
+                                {questionIndex < questions.length - 1 ? TRANSLATIONS.nextQuestion : TRANSLATIONS.lessonComplete}
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        )}
+                        
+                        {showFeedback && !isCorrect && (
+                            <button
+                                onClick={handleTryAgain}
+                                className="px-8 py-4 bg-blue-500 text-white rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                {TRANSLATIONS.tryAgain}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FractionsApp />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკის შესწავლა - ძირითადი მოქმედებები</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'BPG Nino Mtavruli', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom right, #fef3c7, #dbeafe);
+            min-height: 100vh;
+        }
+        .column-digit {
+            display: inline-block;
+            min-width: 40px;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 8px;
+            margin: 2px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+        }
+        .carry-number {
+            font-size: 1rem;
+            color: #dc2626;
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .column-container {
+            position: relative;
+            display: inline-block;
+        }
+        .operation-line {
+            border-top: 3px solid #374151;
+            margin: 8px 0;
+        }
+        .crossed-out {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        .borrowed-number {
+            font-size: 1rem;
+            color: #2563eb;
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TRANSLATIONS = {
+            title: "მათემატიკის შესწავლა - ძირითადი მოქმედებები",
+            subtitle: "მოდული 5: ძირითადი მოქმედებები",
+            basicOps: "ძირითადი მოქმედებები",
+            addition: "შეკრება",
+            subtraction: "გამოკლება",
+            multiplication: "გამრავლება",
+            division: "გაყოფა",
+            carrying: "გადატანა",
+            borrowing: "სესხება",
+            regrouping: "გადაჯგუფება",
+            placeValue: "რიცხვის მნიშვნელობა",
+            onesPlace: "ერთეულების ადგილი",
+            tensPlace: "ათეულების ადგილი",
+            hundredsPlace: "ასეულების ადგილი",
+            addOnes: "შეკრიბე ერთეულები",
+            addTens: "შეკრიბე ათეულები",
+            carryOne: "გადაიტანე 1",
+            borrowFromTens: "ათეულებიდან ისესხე",
+            regroup: "გადააჯგუფე",
+            multiply: "გაამრავლე",
+            timesTable: "გამრავლების ცხრილი",
+            mixedOps: "შერეული მოქმედებები",
+            solveStepByStep: "ამოხსენი ნაბიჯ-ნაბიჯ",
+            showWork: "აჩვენე როგორ ამოხსენი",
+            onesColumn: "ერთეულების სვეტი",
+            tensColumn: "ათეულების სვეტი",
+            carryToNext: "გადაიტანე შემდეგ სვეტში",
+            crossOutBorrow: "გადახაზე და ისესხე",
+            checkCarrying: "შეამოწმე შენი გადატანა",
+            didBorrowCorrect: "სწორად ისესხე?",
+            reviewTable: "გადაამოწმე შენი გამრავლების ცხრილი",
+            startOnesPlace: "დაიწყე ერთეულების ადგილიდან",
+            workColumnByColumn: "იმუშავე სვეტ-სვეტ",
+            rememberCarry: "გახსოვდეს გადატანა, როცა ჯამი 10 ან მეტია",
+            rememberBorrow: "გახსოვდეს ისესხო, როცა საჭიროა",
+            practiceTables: "ივარჯიშე გამრავლების ცხრილში",
+            question: "კითხვა",
+            of: "-დან",
+            correct: "სწორია! შესანიშნავი სამუშაოა!",
+            incorrect: "ჯერ არ არის სწორი. ვცადოთ ხელახლა!",
+            nextQuestion: "შემდეგი კითხვა",
+            tryAgain: "სცადეთ ხელახლა",
+            lessonComplete: "გაკვეთილი დასრულებულია!",
+            starsEarned: "მიღებული ვარსკვლავები",
+            startOver: "დაიწყეთ თავიდან",
+            watchDemo: "დემოს ნახვა",
+            level: "დონე",
+            step: "ნაბიჯი",
+            answer: "პასუხი"
+        };
+
+        const Check = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        );
+
+        const X = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const ArrowRight = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+        );
+
+        const Star = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        // Visual column display component
+        const ColumnMath = ({ num1, num2, operation, result, showCarry, carryDigit, showBorrow, borrowFrom }) => {
+            const num1Str = num1.toString().padStart(2, ' ');
+            const num2Str = num2.toString().padStart(2, ' ');
+            const resultStr = result ? result.toString().padStart(2, '0') : '??';
+            
+            const opSymbol = operation === 'add' ? '+' : operation === 'subtract' ? '−' : '×';
+            
+            return (
+                <div className="inline-block bg-white p-8 rounded-lg shadow-lg">
+                    <div className="flex justify-end gap-2 mb-2">
+                        {num1Str.split('').map((digit, idx) => (
+                            <div key={idx} className="column-container">
+                                {showBorrow && borrowFrom === idx && (
+                                    <div className="borrowed-number">
+                                        {parseInt(digit) - 1}
+                                    </div>
+                                )}
+                                <div className={`column-digit ${showBorrow && borrowFrom === idx ? 'crossed-out' : ''}`}>
+                                    {digit}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="flex justify-end gap-2 mb-2">
+                        <div className="column-digit bg-gray-100 border-gray-300">
+                            {opSymbol}
+                        </div>
+                        {num2Str.split('').map((digit, idx) => (
+                            <div key={idx} className="column-container">
+                                <div className="column-digit">
+                                    {digit}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="operation-line"></div>
+                    
+                    <div className="flex justify-end gap-2">
+                        {resultStr.split('').map((digit, idx) => (
+                            <div key={idx} className="column-container">
+                                {showCarry && carryDigit === idx && (
+                                    <div className="carry-number">¹</div>
+                                )}
+                                <div className="column-digit bg-green-50 border-green-300">
+                                    {digit}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // Generate problem based on level
+        const generateProblem = (level = 1) => {
+            if (level === 1) {
+                // Addition with carrying
+                const num1 = Math.floor(Math.random() * 50) + 20; // 20-69
+                const onesDigit = num1 % 10;
+                const num2Base = Math.floor(Math.random() * 30) + 10; // 10-39
+                const num2 = num2Base + (10 - onesDigit) + Math.floor(Math.random() * 5); // Ensure carrying
+                const answer = num1 + num2;
+                
+                const ones1 = num1 % 10;
+                const tens1 = Math.floor(num1 / 10);
+                const ones2 = num2 % 10;
+                const tens2 = Math.floor(num2 / 10);
+                const onesSum = ones1 + ones2;
+                const carry = onesSum >= 10 ? 1 : 0;
+                const onesResult = onesSum % 10;
+                const tensSum = tens1 + tens2 + carry;
+                
+                return {
+                    type: 'addition',
+                    num1,
+                    num2,
+                    operation: 'add',
+                    correctAnswer: answer,
+                    question: `${num1} + ${num2} = ?`,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.addOnes}: ${ones1} + ${ones2} = ${onesSum}. დაწერე ${onesResult}, ${carry === 1 ? 'გადაიტანე 1' : 'არ გადაიტანო'}.`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.addTens}: ${tens1} + ${tens2}${carry === 1 ? ' + 1' : ''} = ${tensSum}. ${TRANSLATIONS.answer}: ${answer}`
+                    ],
+                    hint: TRANSLATIONS.rememberCarry,
+                    level
+                };
+            } else if (level === 2) {
+                // Subtraction with borrowing
+                const num1 = Math.floor(Math.random() * 50) + 30; // 30-79
+                const ones1 = num1 % 10;
+                const num2Base = Math.floor(Math.random() * 20) + 10; // 10-29
+                const ones2 = ones1 + Math.floor(Math.random() * (10 - ones1)) + 1; // Ensure borrowing needed
+                const num2 = Math.floor(num2Base / 10) * 10 + ones2;
+                const answer = num1 - num2;
+                
+                const tens1 = Math.floor(num1 / 10);
+                const borrow = ones1 < ones2 ? 1 : 0;
+                const newOnes1 = borrow ? ones1 + 10 : ones1;
+                const newTens1 = borrow ? tens1 - 1 : tens1;
+                const tens2 = Math.floor(num2 / 10);
+                
+                return {
+                    type: 'subtraction',
+                    num1,
+                    num2,
+                    operation: 'subtract',
+                    correctAnswer: answer,
+                    question: `${num1} − ${num2} = ?`,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.onesPlace}: ${ones1} - ${ones2}${borrow ? ' ვერ კეთდება' : ' = ' + (ones1 - ones2)}.`,
+                        borrow ? `${TRANSLATIONS.step} 2: ${TRANSLATIONS.borrowFromTens}. ახლა ${newOnes1} - ${ones2} = ${newOnes1 - ones2}` : '',
+                        `${TRANSLATIONS.step} ${borrow ? 3 : 2}: ${TRANSLATIONS.tensPlace}: ${newTens1} - ${tens2} = ${newTens1 - tens2}. ${TRANSLATIONS.answer}: ${answer}`
+                    ].filter(s => s),
+                    hint: TRANSLATIONS.rememberBorrow,
+                    level
+                };
+            } else if (level === 3) {
+                // Multiplication tables (2-10)
+                const multipliers = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+                const num1 = multipliers[Math.floor(Math.random() * multipliers.length)];
+                const num2 = Math.floor(Math.random() * 10) + 1; // 1-10
+                const answer = num1 * num2;
+                
+                return {
+                    type: 'multiplication_table',
+                    num1,
+                    num2,
+                    operation: 'multiply',
+                    correctAnswer: answer,
+                    question: `${num1} × ${num2} = ?`,
+                    steps: [
+                        `${num1} × ${num2} = ${answer}`
+                    ],
+                    hint: `${TRANSLATIONS.reviewTable} ${num1}-ზე`,
+                    level
+                };
+            } else if (level === 4) {
+                // Multi-digit multiplication (2-digit × 1-digit)
+                const num1 = Math.floor(Math.random() * 30) + 10; // 10-39
+                const num2 = Math.floor(Math.random() * 7) + 2; // 2-8
+                const answer = num1 * num2;
+                
+                const ones1 = num1 % 10;
+                const tens1 = Math.floor(num1 / 10);
+                const onesProduct = ones1 * num2;
+                const onesResult = onesProduct % 10;
+                const carry = Math.floor(onesProduct / 10);
+                const tensProduct = tens1 * num2 + carry;
+                
+                return {
+                    type: 'multiplication_multi',
+                    num1,
+                    num2,
+                    operation: 'multiply',
+                    correctAnswer: answer,
+                    question: `${num1} × ${num2} = ?`,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${ones1} × ${num2} = ${onesProduct}. დაწერე ${onesResult}${carry > 0 ? ', გადაიტანე ' + carry : ''}.`,
+                        `${TRANSLATIONS.step} 2: ${tens1} × ${num2} = ${tens1 * num2}${carry > 0 ? ', დამატებული გადატანილი ' + carry + ' = ' + tensProduct : ''}. ${TRANSLATIONS.answer}: ${answer}`
+                    ],
+                    hint: TRANSLATIONS.workColumnByColumn,
+                    level
+                };
+            } else {
+                // Level 5: Mixed operations
+                const operations = ['add', 'subtract', 'multiply'];
+                const op = operations[Math.floor(Math.random() * operations.length)];
+                
+                if (op === 'add') {
+                    const num1 = Math.floor(Math.random() * 40) + 20;
+                    const num2 = Math.floor(Math.random() * 30) + 10;
+                    return {
+                        type: 'mixed',
+                        num1,
+                        num2,
+                        operation: 'add',
+                        correctAnswer: num1 + num2,
+                        question: `${num1} + ${num2} = ?`,
+                        steps: [`${TRANSLATIONS.addition}: ${num1} + ${num2} = ${num1 + num2}`],
+                        hint: TRANSLATIONS.solveStepByStep,
+                        level
+                    };
+                } else if (op === 'subtract') {
+                    const num1 = Math.floor(Math.random() * 50) + 30;
+                    const num2 = Math.floor(Math.random() * 25) + 10;
+                    return {
+                        type: 'mixed',
+                        num1,
+                        num2,
+                        operation: 'subtract',
+                        correctAnswer: num1 - num2,
+                        question: `${num1} − ${num2} = ?`,
+                        steps: [`${TRANSLATIONS.subtraction}: ${num1} − ${num2} = ${num1 - num2}`],
+                        hint: TRANSLATIONS.solveStepByStep,
+                        level
+                    };
+                } else {
+                    const num1 = Math.floor(Math.random() * 9) + 2;
+                    const num2 = Math.floor(Math.random() * 9) + 2;
+                    return {
+                        type: 'mixed',
+                        num1,
+                        num2,
+                        operation: 'multiply',
+                        correctAnswer: num1 * num2,
+                        question: `${num1} × ${num2} = ?`,
+                        steps: [`${TRANSLATIONS.multiplication}: ${num1} × ${num2} = ${num1 * num2}`],
+                        hint: TRANSLATIONS.practiceTables,
+                        level
+                    };
+                }
+            }
+        };
+
+        const BasicOperationsApp = () => {
+            const [currentLevel, setCurrentLevel] = useState(1);
+            const [questions, setQuestions] = useState([]);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [attempts, setAttempts] = useState(0);
+            const [starsEarned, setStarsEarned] = useState(0);
+            const [lessonComplete, setLessonComplete] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [showDemo, setShowDemo] = useState(true);
+            const [demoStep, setDemoStep] = useState(0);
+
+            useEffect(() => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setAttempts(0);
+                setShowHint(false);
+                setLessonComplete(false);
+            }, [currentLevel]);
+
+            useEffect(() => {
+                if (showDemo && demoStep < 3) {
+                    const timer = setTimeout(() => {
+                        setDemoStep(demoStep + 1);
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showDemo, demoStep]);
+
+            if (questions.length === 0) {
+                return <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-2xl">იტვირთება...</div>
+                </div>;
+            }
+
+            const currentQuestion = questions[questionIndex];
+
+            const generateAnswerOptions = () => {
+                const options = new Set();
+                options.add(currentQuestion.correctAnswer);
+                
+                let attempts = 0;
+                while (options.size < 4 && attempts < 20) {
+                    attempts++;
+                    const offset = [1, -1, 2, -2, 5, -5, 10, -10][Math.floor(Math.random() * 8)];
+                    const wrong = currentQuestion.correctAnswer + offset;
+                    
+                    if (wrong > 0 && wrong !== currentQuestion.correctAnswer && wrong < 500) {
+                        options.add(wrong);
+                    }
+                }
+                
+                while (options.size < 4) {
+                    const random = Math.floor(Math.random() * 100) + 5;
+                    if (random !== currentQuestion.correctAnswer) {
+                        options.add(random);
+                    }
+                }
+                
+                return Array.from(options).slice(0, 4).sort(() => Math.random() - 0.5);
+            };
+
+            const answerOptions = generateAnswerOptions();
+
+            const handleAnswerClick = (answer) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(answer);
+                setShowFeedback(true);
+                
+                if (answer === currentQuestion.correctAnswer) {
+                    setIsCorrect(true);
+                    const stars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+                    setStarsEarned(starsEarned + stars);
+                } else {
+                    setIsCorrect(false);
+                    setAttempts(attempts + 1);
+                    if (attempts >= 1) {
+                        setShowHint(true);
+                    }
+                }
+            };
+
+            const handleNext = () => {
+                if (questionIndex < questions.length - 1) {
+                    setQuestionIndex(questionIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowFeedback(false);
+                    setIsCorrect(false);
+                    setAttempts(0);
+                    setShowHint(false);
+                } else {
+                    setLessonComplete(true);
+                }
+            };
+
+            const handleTryAgain = () => {
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setShowHint(false);
+            };
+
+            const handleStartOver = () => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setLessonComplete(false);
+                setStarsEarned(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setAttempts(0);
+                setShowDemo(false);
+            };
+
+            const handleLevelChange = (level) => {
+                setCurrentLevel(level);
+                setStarsEarned(0);
+                setShowDemo(false);
+            };
+
+            if (showDemo) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+                        <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+                            {TRANSLATIONS.watchDemo} - {TRANSLATIONS.basicOps}
+                        </h2>
+                        
+                        <div className="mb-6 p-6 bg-yellow-50 rounded-lg">
+                            {demoStep === 0 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">➕</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.basicOps}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.workColumnByColumn}</p>
+                                </div>
+                            )}
+                            {demoStep === 1 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">🔢</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.startOnesPlace}</p>
+                                    <div className="flex justify-center mb-4">
+                                        <ColumnMath num1={47} num2={28} operation="add" result={75} showCarry={true} carryDigit={1} />
+                                    </div>
+                                </div>
+                            )}
+                            {demoStep >= 2 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">✓</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.solveStepByStep}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.rememberCarry}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2 mx-auto"
+                            >
+                                დავიწყოთ!
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (lessonComplete) {
+                const canProgress = currentLevel < 5 && starsEarned >= 10;
+                
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow-xl">
+                        <div className="text-center">
+                            <div className="text-6xl mb-4">🎉</div>
+                            <h2 className="text-3xl font-bold text-green-600 mb-4">
+                                {TRANSLATIONS.lessonComplete}
+                            </h2>
+                            <div className="flex justify-center gap-2 mb-6">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                            <p className="text-xl text-gray-700 mb-6">
+                                {TRANSLATIONS.starsEarned}: {starsEarned}
+                            </p>
+                            
+                            {canProgress && (
+                                <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                                    <p className="text-lg text-blue-800 mb-4">
+                                        🎊 შესანიშნავია! შეგიძლია გადახვიდე შემდეგ დონეზე!
+                                    </p>
+                                    <button
+                                        onClick={() => handleLevelChange(currentLevel + 1)}
+                                        className="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                                    >
+                                        შემდეგი დონე →
+                                    </button>
+                                </div>
+                            )}
+                            
+                            <button
+                                onClick={handleStartOver}
+                                className="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                            >
+                                {TRANSLATIONS.startOver}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-xl">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                            {TRANSLATIONS.title}
+                        </h1>
+                        <p className="text-lg text-gray-600 mb-4">
+                            {TRANSLATIONS.subtitle}
+                        </p>
+                        
+                        <div className="flex flex-wrap gap-2 mb-4">
+                            {[1, 2, 3, 4, 5].map((level) => (
+                                <button
+                                    key={level}
+                                    onClick={() => handleLevelChange(level)}
+                                    className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                                        currentLevel === level 
+                                            ? 'bg-blue-500 text-white' 
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    {TRANSLATIONS.level} {level}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm text-gray-600">
+                                {TRANSLATIONS.question} {questionIndex + 1} {questions.length}{TRANSLATIONS.of}
+                            </div>
+                            <div className="flex gap-1">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mb-8 p-6 bg-blue-50 rounded-lg shadow-md">
+                        <p className="text-2xl font-bold text-gray-800 mb-4 text-center">
+                            {currentQuestion.question}
+                        </p>
+                        
+                        {(currentQuestion.type === 'addition' || currentQuestion.type === 'subtraction') && (
+                            <div className="flex justify-center mb-6">
+                                <ColumnMath 
+                                    num1={currentQuestion.num1} 
+                                    num2={currentQuestion.num2} 
+                                    operation={currentQuestion.operation}
+                                    result={showHint ? currentQuestion.correctAnswer : null}
+                                    showCarry={showHint && currentQuestion.type === 'addition'}
+                                    carryDigit={showHint ? 1 : null}
+                                    showBorrow={showHint && currentQuestion.type === 'subtraction'}
+                                    borrowFrom={showHint ? 0 : null}
+                                />
+                            </div>
+                        )}
+                        
+                        {showHint && !isCorrect && (
+                            <div className="mt-6 p-4 bg-orange-50 border-l-4 border-orange-400 rounded">
+                                <p className="text-orange-800 font-semibold mb-2">
+                                    💡 {currentQuestion.hint}
+                                </p>
+                                {currentQuestion.steps && (
+                                    <div className="mt-4 space-y-2">
+                                        {currentQuestion.steps.map((step, idx) => (
+                                            <div key={idx} className="text-gray-700 bg-white p-3 rounded">
+                                                {step}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8 grid grid-cols-2 gap-4">
+                        {answerOptions.map((answer) => {
+                            const isSelected = selectedAnswer === answer;
+                            const isCorrectAnswer = answer === currentQuestion.correctAnswer;
+                            
+                            return (
+                                <button
+                                    key={answer}
+                                    onClick={() => handleAnswerClick(answer)}
+                                    disabled={showFeedback}
+                                    className={`
+                                        p-6 rounded-lg border-4 font-bold text-3xl transition-all
+                                        ${!showFeedback ? 'hover:border-blue-400 hover:bg-blue-50 cursor-pointer' : ''}
+                                        ${isSelected && showFeedback && isCorrectAnswer 
+                                            ? 'border-green-500 bg-green-100' 
+                                            : isSelected && showFeedback && !isCorrectAnswer
+                                            ? 'border-red-500 bg-red-100'
+                                            : 'border-gray-300 bg-white'
+                                        }
+                                    `}
+                                >
+                                    {answer}
+                                    {isSelected && showFeedback && (
+                                        <span className="ml-2">
+                                            {isCorrectAnswer ? '✓' : '✗'}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {showFeedback && (
+                        <div className={`
+                            p-6 rounded-lg shadow-md mb-6
+                            ${isCorrect ? 'bg-green-100 border-2 border-green-400' : 'bg-red-100 border-2 border-red-400'}
+                        `}>
+                            <div className="flex items-center gap-3">
+                                {isCorrect ? (
+                                    <>
+                                        <Check className="w-8 h-8 text-green-600" />
+                                        <span className="text-xl font-semibold text-green-800">
+                                            {TRANSLATIONS.correct}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <X className="w-8 h-8 text-red-600" />
+                                        <span className="text-xl font-semibold text-red-800">
+                                            {TRANSLATIONS.incorrect}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 justify-center">
+                        {showFeedback && isCorrect && (
+                            <button
+                                onClick={handleNext}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                            >
+                                {questionIndex < questions.length - 1 ? TRANSLATIONS.nextQuestion : TRANSLATIONS.lessonComplete}
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        )}
+                        
+                        {showFeedback && !isCorrect && (
+                            <button
+                                onClick={handleTryAgain}
+                                className="px-8 py-4 bg-blue-500 text-white rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                {TRANSLATIONS.tryAgain}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<BasicOperationsApp />);
+    </script>
+</body>
+</html>

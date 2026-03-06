@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკის შესწავლა - ალგებრა</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'BPG Nino Mtavruli', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom right, #fef3c7, #dbeafe);
+            min-height: 100vh;
+        }
+        .variable-x {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        .like-term {
+            background: #dbeafe;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 2px solid #3b82f6;
+        }
+        .constant-term {
+            background: #fef3c7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 2px solid #f59e0b;
+        }
+        .step-box {
+            background: white;
+            border-left: 4px solid #3b82f6;
+            padding: 16px;
+            margin: 8px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TRANSLATIONS = {
+            title: "მათემატიკის შესწავლა - ალგებრა",
+            subtitle: "მოდული 8: ალგებრა",
+            algebra: "ალგებრა",
+            likeTerms: "მსგავსი წევრები",
+            combineLikeTerms: "შეაერთე მსგავსი წევრები",
+            coefficient: "კოეფიციენტი",
+            constant: "მუდმივი",
+            simplify: "გაამარტივე",
+            expand: "გააფართოვე",
+            distribute: "გაანაწილე",
+            brackets: "ფრჩხილები",
+            terms: "წევრები",
+            moveXleft: "გადაიტანე x მარცხენა მხარეს",
+            collectAllX: "შეაგროვე ყველა x-ის წევრი",
+            expandBrackets: "გააფართოვე ფრჩხილები",
+            distributeNum: "გაანაწილე",
+            simplifyFirst: "ჯერ გაამარტივე",
+            combineXterms: "შეაერთე x-ის წევრები",
+            groupLikeTerms: "დააჯგუფე მსგავსი წევრები",
+            multiplyEachTerm: "გაამრავლე თითოეული წევრი შიგნით",
+            firstExpandSolve: "ჯერ გააფართოვე, შემდეგ ამოხსენი",
+            collectVarsOneSide: "შეაგროვე ცვლადები ერთ მხარეს",
+            simplifyBothFirst: "ჯერ გაამარტივე ორივე მხარე",
+            moveAllXleft: "გადაიტანე ყველა x მარცხენა მხარეს",
+            combineConstantsRight: "შეაერთე მუდმივები მარჯვენა მხარეს",
+            startByDistributing: "დაიწყე განაწილებით",
+            getAllVarsOneSide: "შეაგროვე ყველა ცვლადი ერთ მხარეს",
+            addLikeTerms: "მსგავსი წევრები შეკრიბე ერთად",
+            areLikeTerms: "არის მსგავსი წევრები",
+            nowSolveForX: "ახლა ამოხსენი x-ისთვის",
+            multiplyByEachTerm: "გაამრავლე თითოეულ წევრზე ფრჩხილებში",
+            equationBecomes: "განტოლება ხდება",
+            letXequals: "ვთქვათ x = უცნობი რიცხვი",
+            writeEquation: "დაწერე განტოლება",
+            translateWords: "სიტყვები გადაიყვანე ალგებრაში",
+            rememberDistribute: "გახსოვდეს ჯერ გაანაწილო",
+            dontForgetExpand: "არ დაგავიწყდეს გააფართოვო ფრჩხილები",
+            combineBefore: "მსგავსი წევრები შეაერთე ამოხსნამდე",
+            moveAllXoneSide: "გადაიტანე ყველა x ერთ მხარეს",
+            simplifyInsideBrackets: "ჯერ გაამარტივე ფრჩხილებში",
+            algebraUsesVars: "ალგებრა იყენებს ცვლადებს და განტოლებებს",
+            distributiveProp: "განაწილების თვისება: a(b + c) = ab + ac",
+            collectToSimplify: "მსგავსი წევრები შეაგროვე გასამარტივებლად",
+            solveStepByStep: "ამოხსენი ნაბიჯ-ნაბიჯ",
+            question: "კითხვა",
+            of: "-დან",
+            correct: "სწორია! შესანიშნავი სამუშაოა!",
+            incorrect: "ჯერ არ არის სწორი. ვცადოთ ხელახლა!",
+            nextQuestion: "შემდეგი კითხვა",
+            tryAgain: "სცადეთ ხელახლა",
+            lessonComplete: "გაკვეთილი დასრულებულია!",
+            starsEarned: "მიღებული ვარსკვლავები",
+            startOver: "დაიწყეთ თავიდან",
+            watchDemo: "დემოს ნახვა",
+            level: "დონე",
+            step: "ნაბიჯი",
+            solve: "ამოხსენი"
+        };
+
+        const Check = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        );
+
+        const X = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const ArrowRight = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+        );
+
+        const Star = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        // Generate problem based on level
+        const generateProblem = (level = 1) => {
+            if (level === 1) {
+                // Variables on both sides
+                const x = Math.floor(Math.random() * 10) + 2; // 2-11
+                const coeff1 = Math.floor(Math.random() * 3) + 2; // 2-4
+                const coeff2 = 1;
+                const const1 = Math.floor(Math.random() * 8) + 2; // 2-9
+                const const2 = coeff1 * x - x + const1; // Ensure it works out
+                
+                return {
+                    type: 'both_sides',
+                    equation: `${coeff1}x + ${const1} = x + ${const2}`,
+                    correctAnswer: x,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.moveXleft}, ორივე მხარეს გამოაკელი x`,
+                        `${coeff1}x - x + ${const1} = ${const2}`,
+                        `${coeff1 - 1}x + ${const1} = ${const2}`,
+                        `${TRANSLATIONS.step} 2: ორივე მხარეს გამოაკელი ${const1}`,
+                        `${coeff1 - 1}x = ${const2 - const1}`,
+                        `${TRANSLATIONS.step} 3: ორივე მხარე გაჰყავი ${coeff1 - 1}-ზე`,
+                        `x = ${x}`
+                    ],
+                    hint: TRANSLATIONS.getAllVarsOneSide,
+                    level
+                };
+            } else if (level === 2) {
+                // Distributive property
+                const x = Math.floor(Math.random() * 8) + 2; // 2-9
+                const coefficient = Math.floor(Math.random() * 3) + 2; // 2-4
+                const insideTerm = Math.floor(Math.random() * 5) + 1; // 1-5
+                const result = coefficient * (x + insideTerm);
+                
+                return {
+                    type: 'distributive',
+                    equation: `${coefficient}(x + ${insideTerm}) = ${result}`,
+                    correctAnswer: x,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.distributeNum} ${coefficient}`,
+                        `${coefficient} × x + ${coefficient} × ${insideTerm} = ${result}`,
+                        `${coefficient}x + ${coefficient * insideTerm} = ${result}`,
+                        `${TRANSLATIONS.step} 2: ორივე მხარეს გამოაკელი ${coefficient * insideTerm}`,
+                        `${coefficient}x = ${result - coefficient * insideTerm}`,
+                        `${TRANSLATIONS.step} 3: ორივე მხარე გაჰყავი ${coefficient}-ზე`,
+                        `x = ${x}`
+                    ],
+                    hint: TRANSLATIONS.rememberDistribute,
+                    level
+                };
+            } else if (level === 3) {
+                // Combining like terms
+                const x = Math.floor(Math.random() * 8) + 2; // 2-9
+                const coeff1 = Math.floor(Math.random() * 3) + 2; // 2-4
+                const coeff2 = Math.floor(Math.random() * 3) + 1; // 1-3
+                const constant = Math.floor(Math.random() * 8) + 2; // 2-9
+                const totalCoeff = coeff1 + coeff2;
+                const result = totalCoeff * x + constant;
+                
+                return {
+                    type: 'combine_like',
+                    equation: `${coeff1}x + ${coeff2}x + ${constant} = ${result}`,
+                    correctAnswer: x,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.combineXterms}: ${coeff1}x + ${coeff2}x = ${totalCoeff}x`,
+                        `${totalCoeff}x + ${constant} = ${result}`,
+                        `${TRANSLATIONS.step} 2: ორივე მხარეს გამოაკელი ${constant}`,
+                        `${totalCoeff}x = ${result - constant}`,
+                        `${TRANSLATIONS.step} 3: ორივე მხარე გაჰყავი ${totalCoeff}-ზე`,
+                        `x = ${x}`
+                    ],
+                    hint: TRANSLATIONS.combineBefore,
+                    level
+                };
+            } else if (level === 4) {
+                // Multi-step with parentheses
+                const x = Math.floor(Math.random() * 7) + 2; // 2-8
+                const coefficient = Math.floor(Math.random() * 2) + 2; // 2-3
+                const insideTerm = Math.floor(Math.random() * 4) + 1; // 1-4
+                const subtractTerm = Math.floor(Math.random() * 6) + 2; // 2-7
+                const result = coefficient * (x + insideTerm) - subtractTerm;
+                
+                return {
+                    type: 'multi_step',
+                    equation: `${coefficient}(x + ${insideTerm}) - ${subtractTerm} = ${result}`,
+                    correctAnswer: x,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.expandBrackets} ${coefficient}(x + ${insideTerm}) = ${coefficient}x + ${coefficient * insideTerm}`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.equationBecomes} ${coefficient}x + ${coefficient * insideTerm} - ${subtractTerm} = ${result}`,
+                        `${TRANSLATIONS.step} 3: ${TRANSLATIONS.simplify}: ${coefficient}x + ${coefficient * insideTerm - subtractTerm} = ${result}`,
+                        `${TRANSLATIONS.step} 4: ორივე მხარეს გამოაკელი ${coefficient * insideTerm - subtractTerm}`,
+                        `${coefficient}x = ${result - (coefficient * insideTerm - subtractTerm)}`,
+                        `${TRANSLATIONS.step} 5: ორივე მხარე გაჰყავი ${coefficient}-ზე`,
+                        `x = ${x}`
+                    ],
+                    hint: TRANSLATIONS.dontForgetExpand,
+                    level
+                };
+            } else {
+                // Word problems
+                const x = Math.floor(Math.random() * 12) + 3; // 3-14
+                
+                const problems = [
+                    {
+                        story: `რიცხვი გაორმაგებული პლუს ${5} ტოლია ${2 * x + 5}. იპოვე რიცხვი.`,
+                        equation: `2x + 5 = ${2 * x + 5}`,
+                        answer: x
+                    },
+                    {
+                        story: `რიცხვის სამმაგი მინუს ${4} არის ${3 * x - 4}. იპოვე რიცხვი.`,
+                        equation: `3x - 4 = ${3 * x - 4}`,
+                        answer: x
+                    },
+                    {
+                        story: `${2} გაამრავლე რიცხვზე და ${3} მიუმატე. პასუხი არის ${2 * x + 3}. რა არის რიცხვი?`,
+                        equation: `2x + 3 = ${2 * x + 3}`,
+                        answer: x
+                    }
+                ];
+                
+                const problem = problems[Math.floor(Math.random() * problems.length)];
+                
+                // Extract coefficient and constant from equation
+                const match = problem.equation.match(/(\d+)x\s*([+-])\s*(\d+)\s*=\s*(\d+)/);
+                const coeff = parseInt(match[1]);
+                const op = match[2];
+                const constant = parseInt(match[3]);
+                const result = parseInt(match[4]);
+                
+                return {
+                    type: 'word_problem',
+                    story: problem.story,
+                    equation: problem.equation,
+                    correctAnswer: problem.answer,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.letXequals}`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.writeEquation}: ${problem.equation}`,
+                        `${TRANSLATIONS.step} 3: ${op === '+' ? 'ორივე მხარეს გამოაკელი' : 'ორივე მხარეს მიუმატე'} ${constant}`,
+                        `${coeff}x = ${op === '+' ? result - constant : result + constant}`,
+                        `${TRANSLATIONS.step} 4: ორივე მხარე გაჰყავი ${coeff}-ზე`,
+                        `x = ${problem.answer}`
+                    ],
+                    hint: TRANSLATIONS.translateWords,
+                    level
+                };
+            }
+        };
+
+        const AlgebraApp = () => {
+            const [currentLevel, setCurrentLevel] = useState(1);
+            const [questions, setQuestions] = useState([]);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [attempts, setAttempts] = useState(0);
+            const [starsEarned, setStarsEarned] = useState(0);
+            const [lessonComplete, setLessonComplete] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [showDemo, setShowDemo] = useState(true);
+            const [demoStep, setDemoStep] = useState(0);
+
+            useEffect(() => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setAttempts(0);
+                setShowHint(false);
+                setLessonComplete(false);
+            }, [currentLevel]);
+
+            useEffect(() => {
+                if (showDemo && demoStep < 3) {
+                    const timer = setTimeout(() => {
+                        setDemoStep(demoStep + 1);
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showDemo, demoStep]);
+
+            if (questions.length === 0) {
+                return <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-2xl">იტვირთება...</div>
+                </div>;
+            }
+
+            const currentQuestion = questions[questionIndex];
+
+            const generateAnswerOptions = () => {
+                const options = new Set();
+                options.add(currentQuestion.correctAnswer);
+                
+                let attempts = 0;
+                while (options.size < 4 && attempts < 20) {
+                    attempts++;
+                    const offset = [1, -1, 2, -2, 3][Math.floor(Math.random() * 5)];
+                    const wrong = currentQuestion.correctAnswer + offset;
+                    
+                    if (wrong > 0 && wrong !== currentQuestion.correctAnswer && wrong < 30) {
+                        options.add(wrong);
+                    }
+                }
+                
+                while (options.size < 4) {
+                    const random = Math.floor(Math.random() * 20) + 1;
+                    if (random !== currentQuestion.correctAnswer) {
+                        options.add(random);
+                    }
+                }
+                
+                return Array.from(options).slice(0, 4).sort(() => Math.random() - 0.5);
+            };
+
+            const answerOptions = generateAnswerOptions();
+
+            const handleAnswerClick = (answer) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(answer);
+                setShowFeedback(true);
+                
+                if (answer === currentQuestion.correctAnswer) {
+                    setIsCorrect(true);
+                    const stars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+                    setStarsEarned(starsEarned + stars);
+                } else {
+                    setIsCorrect(false);
+                    setAttempts(attempts + 1);
+                    if (attempts >= 1) {
+                        setShowHint(true);
+                    }
+                }
+            };
+
+            const handleNext = () => {
+                if (questionIndex < questions.length - 1) {
+                    setQuestionIndex(questionIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowFeedback(false);
+                    setIsCorrect(false);
+                    setAttempts(0);
+                    setShowHint(false);
+                } else {
+                    setLessonComplete(true);
+                }
+            };
+
+            const handleTryAgain = () => {
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setShowHint(false);
+            };
+
+            const handleStartOver = () => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setLessonComplete(false);
+                setStarsEarned(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setAttempts(0);
+                setShowDemo(false);
+            };
+
+            const handleLevelChange = (level) => {
+                setCurrentLevel(level);
+                setStarsEarned(0);
+                setShowDemo(false);
+            };
+
+            if (showDemo) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+                        <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+                            {TRANSLATIONS.watchDemo} - {TRANSLATIONS.algebra}
+                        </h2>
+                        
+                        <div className="mb-6 p-6 bg-yellow-50 rounded-lg">
+                            {demoStep === 0 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">📘</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.algebra}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.algebraUsesVars}</p>
+                                </div>
+                            )}
+                            {demoStep === 1 && (
+                                <div className="text-center">
+                                    <div className="text-3xl mb-4 font-bold">3(x + 2) = 3x + 6</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.distributiveProp}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.multiplyEachTerm}</p>
+                                </div>
+                            )}
+                            {demoStep >= 2 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">✓</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.solveStepByStep}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.collectToSimplify}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2 mx-auto"
+                            >
+                                დავიწყოთ!
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (lessonComplete) {
+                const canProgress = currentLevel < 5 && starsEarned >= 10;
+                
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow-xl">
+                        <div className="text-center">
+                            <div className="text-6xl mb-4">🎉</div>
+                            <h2 className="text-3xl font-bold text-green-600 mb-4">
+                                {TRANSLATIONS.lessonComplete}
+                            </h2>
+                            <div className="flex justify-center gap-2 mb-6">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                            <p className="text-xl text-gray-700 mb-6">
+                                {TRANSLATIONS.starsEarned}: {starsEarned}
+                            </p>
+                            
+                            {canProgress && (
+                                <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                                    <p className="text-lg text-blue-800 mb-4">
+                                        🎊 შესანიშნავია! შეგიძლია გადახვიდე შემდეგ დონეზე!
+                                    </p>
+                                    <button
+                                        onClick={() => handleLevelChange(currentLevel + 1)}
+                                        className="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                                    >
+                                        შემდეგი დონე →
+                                    </button>
+                                </div>
+                            )}
+                            
+                            <button
+                                onClick={handleStartOver}
+                                className="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                            >
+                                {TRANSLATIONS.startOver}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-xl">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                            {TRANSLATIONS.title}
+                        </h1>
+                        <p className="text-lg text-gray-600 mb-4">
+                            {TRANSLATIONS.subtitle}
+                        </p>
+                        
+                        <div className="flex flex-wrap gap-2 mb-4">
+                            {[1, 2, 3, 4, 5].map((level) => (
+                                <button
+                                    key={level}
+                                    onClick={() => handleLevelChange(level)}
+                                    className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                                        currentLevel === level 
+                                            ? 'bg-blue-500 text-white' 
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    {TRANSLATIONS.level} {level}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm text-gray-600">
+                                {TRANSLATIONS.question} {questionIndex + 1} {questions.length}{TRANSLATIONS.of}
+                            </div>
+                            <div className="flex gap-1">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mb-8 p-6 bg-blue-50 rounded-lg shadow-md">
+                        {currentQuestion.story && (
+                            <p className="text-lg text-gray-700 mb-4">
+                                {currentQuestion.story}
+                            </p>
+                        )}
+                        
+                        <p className="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            {TRANSLATIONS.solve}: <span className="variable-x">{currentQuestion.equation}</span>
+                        </p>
+                        
+                        {showHint && !isCorrect && (
+                            <div className="mt-6 p-4 bg-orange-50 border-l-4 border-orange-400 rounded">
+                                <p className="text-orange-800 font-semibold mb-2">
+                                    💡 {currentQuestion.hint}
+                                </p>
+                                {currentQuestion.steps && (
+                                    <div className="mt-4 space-y-2">
+                                        {currentQuestion.steps.map((step, idx) => (
+                                            <div key={idx} className="step-box text-gray-700">
+                                                {step}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8">
+                        <p className="text-center text-lg font-semibold text-gray-700 mb-4">
+                            x = ?
+                        </p>
+                        <div className="grid grid-cols-2 gap-4">
+                            {answerOptions.map((answer) => {
+                                const isSelected = selectedAnswer === answer;
+                                const isCorrectAnswer = answer === currentQuestion.correctAnswer;
+                                
+                                return (
+                                    <button
+                                        key={answer}
+                                        onClick={() => handleAnswerClick(answer)}
+                                        disabled={showFeedback}
+                                        className={`
+                                            p-6 rounded-lg border-4 font-bold text-3xl transition-all
+                                            ${!showFeedback ? 'hover:border-blue-400 hover:bg-blue-50 cursor-pointer' : ''}
+                                            ${isSelected && showFeedback && isCorrectAnswer 
+                                                ? 'border-green-500 bg-green-100' 
+                                                : isSelected && showFeedback && !isCorrectAnswer
+                                                ? 'border-red-500 bg-red-100'
+                                                : 'border-gray-300 bg-white'
+                                            }
+                                        `}
+                                    >
+                                        {answer}
+                                        {isSelected && showFeedback && (
+                                            <span className="ml-2">
+                                                {isCorrectAnswer ? '✓' : '✗'}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {showFeedback && (
+                        <div className={`
+                            p-6 rounded-lg shadow-md mb-6
+                            ${isCorrect ? 'bg-green-100 border-2 border-green-400' : 'bg-red-100 border-2 border-red-400'}
+                        `}>
+                            <div className="flex items-center gap-3">
+                                {isCorrect ? (
+                                    <>
+                                        <Check className="w-8 h-8 text-green-600" />
+                                        <span className="text-xl font-semibold text-green-800">
+                                            {TRANSLATIONS.correct}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <X className="w-8 h-8 text-red-600" />
+                                        <span className="text-xl font-semibold text-red-800">
+                                            {TRANSLATIONS.incorrect}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 justify-center">
+                        {showFeedback && isCorrect && (
+                            <button
+                                onClick={handleNext}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                            >
+                                {questionIndex < questions.length - 1 ? TRANSLATIONS.nextQuestion : TRANSLATIONS.lessonComplete}
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        )}
+                        
+                        {showFeedback && !isCorrect && (
+                            <button
+                                onClick={handleTryAgain}
+                                className="px-8 py-4 bg-blue-500 text-white rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                {TRANSLATIONS.tryAgain}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<AlgebraApp />);
+    </script>
+</body>
+</html>

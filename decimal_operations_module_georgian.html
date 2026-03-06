@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკის შესწავლა - ათწილადები</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'BPG Nino Mtavruli', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(to bottom right, #fef3c7, #dbeafe);
+            min-height: 100vh;
+        }
+        .decimal-point {
+            color: #dc2626;
+            font-weight: bold;
+            font-size: 2.5rem;
+        }
+        .place-value-box {
+            border: 2px solid #3b82f6;
+            padding: 8px;
+            min-width: 60px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .decimal-column {
+            display: inline-block;
+            min-width: 40px;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 8px;
+            margin: 2px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+        }
+        .highlight-decimal {
+            background: #fef3c7;
+            border-color: #f59e0b;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TRANSLATIONS = {
+            title: "მათემატიკის შესწავლა - ათწილადები",
+            subtitle: "მოდული 9: ათწილადური ოპერაციები",
+            decimals: "ათწილადები",
+            decimal: "ათწილადი",
+            decimalPoint: "ათწილადი წერტილი",
+            decimalPlace: "ათწილადი ადგილი",
+            onesPlace: "ერთეულების ადგილი",
+            tenths: "მეათედები",
+            hundredths: "მეასედები",
+            point: "წერტილი",
+            addDecimals: "ათწილადების შეკრება",
+            subtractDecimals: "ათწილადების გამოკლება",
+            multiplyDecimals: "ათწილადების გამრავლება",
+            divideDecimals: "ათწილადების გაყოფა",
+            lineUpPoints: "გაასწორე ათწილადი წერტილები",
+            keepAligned: "შეინარჩუნე ათწილადი წერტილების გასწორება",
+            countPlaces: "დაითვალე ათწილადი ადგილები",
+            movePoint: "გადაადგილე ათწილადი წერტილი",
+            writeAligned: "დაწერე რიცხვები ათწილადი წერტილების გასწორებით",
+            addThenPlace: "შეკრიბე როგორც მთელი რიცხვები, შემდეგ ჩასვი ათწილადი წერტილი",
+            lineUpVertically: "გაასწორე წერტილები ვერტიკალურად",
+            multiplyThenCount: "გაამრავლე როგორც მთელი რიცხვები, შემდეგ დაითვალე ადგილები",
+            countBothNumbers: "დაითვალე ათწილადი ადგილები ორივე რიცხვში",
+            placeInAnswer: "ჩასვი ათწილადი წერტილი პასუხში",
+            whichLarger: "რომელი რიცხვია უფრო დიდი?",
+            compareDecimals: "შეადარე ათწილადები",
+            means: "ნიშნავს",
+            and: "და",
+            separates: "ათწილადი წერტილი ყოფს მთელ რიცხვებს ნაწილებისგან",
+            whichBigger: "რომელი უფრო დიდია",
+            greaterThan: "მეტია ვიდრე",
+            readLeftRight: "წაიკითხე მარცხნიდან მარჯვნივ: ერთეულები, მეათედები, მეასედები",
+            addLikeNormal: "შეკრიბე ჩვეულებრივ",
+            keepSamePlace: "შეინარჩუნე ათწილადი წერტილი იმავე ადგილას",
+            alignPoints: "გაასწორე ათწილადი წერტილები",
+            firstMultiply: "ჯერ გაამრავლე როგორც მთელი რიცხვები",
+            has: "აქვს",
+            putPoint: "ჩასვი ათწილადი წერტილი",
+            oneDigitAfter: "აქვს ერთი ციფრი ათწილადი წერტილის შემდეგ",
+            divideNormal: "გაჰყავი",
+            placeDecimal: "ჩასვი ათწილადი წერტილი",
+            keepPlace: "შეინარჩუნე ათწილადი ადგილი",
+            hundreds: "ასეულები",
+            tens: "ათეულები",
+            ones: "ერთეულები",
+            example: "მაგალითი",
+            rememberLineUp: "გახსოვდეს გაასწორო ათწილადი წერტილები",
+            countInBoth: "დაითვალე ათწილადი ადგილები ორივე რიცხვში",
+            dontForgetPoint: "არ დაგავიწყდეს ათწილადი წერტილი პასუხში",
+            compareDigit: "შეადარე ციფრი-ციფრი მარცხნიდან მარჯვნივ",
+            firstCompareWhole: "ჯერ შეადარე მთელი რიცხვის ნაწილი",
+            representParts: "ათწილადები წარმოადგენენ მთელის ნაწილებს",
+            showsWhere: "ათწილადი წერტილი აჩვენებს სად მთავრდება მთელი რიცხვები",
+            lineUpToAdd: "გაასწორე ათწილადები შეკრების ან გამოკლებისთვის",
+            countWhenMultiply: "გაამრავლებისას დაითვალე ათწილადი ადგილები",
+            question: "კითხვა",
+            of: "-დან",
+            correct: "სწორია! შესანიშნავი სამუშაოა!",
+            incorrect: "ჯერ არ არის სწორი. ვცადოთ ხელახლა!",
+            nextQuestion: "შემდეგი კითხვა",
+            tryAgain: "სცადეთ ხელახლა",
+            lessonComplete: "გაკვეთილი დასრულებულია!",
+            starsEarned: "მიღებული ვარსკვლავები",
+            startOver: "დაიწყეთ თავიდან",
+            watchDemo: "დემოს ნახვა",
+            level: "დონე",
+            step: "ნაბიჯი",
+            answer: "პასუხი"
+        };
+
+        const Check = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        );
+
+        const X = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const ArrowRight = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+        );
+
+        const Star = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        // Place Value Display
+        const PlaceValueChart = ({ number }) => {
+            const numStr = number.toString();
+            const [whole, decimal] = numStr.split('.');
+            const wholeDigits = whole.padStart(3, ' ').split('');
+            const decimalDigits = decimal ? decimal.padEnd(2, '0').split('') : ['0', '0'];
+            
+            return (
+                <div className="flex items-center justify-center gap-1">
+                    <div className="place-value-box bg-blue-50">
+                        <div className="text-xs text-gray-600">{TRANSLATIONS.hundreds}</div>
+                        <div className="text-2xl">{wholeDigits[0] === ' ' ? '0' : wholeDigits[0]}</div>
+                    </div>
+                    <div className="place-value-box bg-blue-50">
+                        <div className="text-xs text-gray-600">{TRANSLATIONS.tens}</div>
+                        <div className="text-2xl">{wholeDigits[1] === ' ' ? '0' : wholeDigits[1]}</div>
+                    </div>
+                    <div className="place-value-box bg-blue-50">
+                        <div className="text-xs text-gray-600">{TRANSLATIONS.ones}</div>
+                        <div className="text-2xl">{wholeDigits[2]}</div>
+                    </div>
+                    <div className="text-4xl font-bold text-red-600 px-2">.</div>
+                    <div className="place-value-box bg-yellow-50 highlight-decimal">
+                        <div className="text-xs text-gray-600">{TRANSLATIONS.tenths}</div>
+                        <div className="text-2xl">{decimalDigits[0]}</div>
+                    </div>
+                    <div className="place-value-box bg-yellow-50 highlight-decimal">
+                        <div className="text-xs text-gray-600">{TRANSLATIONS.hundredths}</div>
+                        <div className="text-2xl">{decimalDigits[1]}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Vertical decimal alignment display
+        const VerticalDecimalMath = ({ num1, num2, operation, result, showResult }) => {
+            const num1Str = num1.toFixed(1);
+            const num2Str = num2.toFixed(1);
+            const resultStr = showResult ? result.toFixed(1) : '?.?';
+            const opSymbol = operation === 'add' ? '+' : operation === 'subtract' ? '−' : operation === 'multiply' ? '×' : '÷';
+            
+            return (
+                <div className="inline-block bg-white p-8 rounded-lg shadow-lg">
+                    <div className="flex justify-end gap-2 mb-2">
+                        {num1Str.split('').map((char, idx) => (
+                            <div key={idx} className={`decimal-column ${char === '.' ? 'decimal-point' : ''}`}>
+                                {char === '.' ? <span className="text-red-600">.</span> : char}
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="flex justify-end gap-2 mb-2">
+                        <div className="decimal-column bg-gray-100">
+                            {opSymbol}
+                        </div>
+                        {num2Str.split('').map((char, idx) => (
+                            <div key={idx} className={`decimal-column ${char === '.' ? 'decimal-point' : ''}`}>
+                                {char === '.' ? <span className="text-red-600">.</span> : char}
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="border-t-4 border-gray-800 my-2"></div>
+                    
+                    <div className="flex justify-end gap-2">
+                        {resultStr.split('').map((char, idx) => (
+                            <div key={idx} className={`decimal-column bg-green-50 ${char === '.' ? 'decimal-point' : ''}`}>
+                                {char === '.' ? <span className="text-red-600">.</span> : char}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // Generate problem based on level
+        const generateProblem = (level = 1) => {
+            if (level === 1) {
+                // Understanding decimals - comparison
+                const options = [
+                    { n1: 2.7, n2: 2.3 },
+                    { n1: 5.8, n2: 5.4 },
+                    { n1: 3.9, n2: 3.2 },
+                    { n1: 7.6, n2: 7.1 },
+                    { n1: 4.5, n2: 4.8 }
+                ];
+                const pair = options[Math.floor(Math.random() * options.length)];
+                const larger = Math.max(pair.n1, pair.n2);
+                
+                return {
+                    type: 'compare',
+                    num1: pair.n1,
+                    num2: pair.n2,
+                    question: `${TRANSLATIONS.whichBigger}: ${pair.n1} თუ ${pair.n2}?`,
+                    correctAnswer: larger,
+                    steps: [
+                        `${TRANSLATIONS.firstCompareWhole}`,
+                        `${TRANSLATIONS.compareDigit}`,
+                        `${TRANSLATIONS.answer}: ${larger}`
+                    ],
+                    hint: TRANSLATIONS.compareDigit,
+                    level
+                };
+            } else if (level === 2) {
+                // Adding decimals
+                const num1 = (Math.floor(Math.random() * 50) + 10) / 10; // 1.0-5.9
+                const num2 = (Math.floor(Math.random() * 40) + 10) / 10; // 1.0-4.9
+                const result = parseFloat((num1 + num2).toFixed(1));
+                
+                return {
+                    type: 'add',
+                    num1,
+                    num2,
+                    operation: 'add',
+                    question: `${TRANSLATIONS.addDecimals}: ${num1} + ${num2} = ?`,
+                    correctAnswer: result,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.lineUpPoints}`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.addLikeNormal}`,
+                        `${TRANSLATIONS.step} 3: ${TRANSLATIONS.keepSamePlace}`,
+                        `${TRANSLATIONS.answer}: ${result}`
+                    ],
+                    hint: TRANSLATIONS.rememberLineUp,
+                    level
+                };
+            } else if (level === 3) {
+                // Subtracting decimals
+                const num2 = (Math.floor(Math.random() * 30) + 10) / 10; // 1.0-3.9
+                const num1 = num2 + (Math.floor(Math.random() * 40) + 20) / 10; // Ensure positive result
+                const result = parseFloat((num1 - num2).toFixed(1));
+                
+                return {
+                    type: 'subtract',
+                    num1,
+                    num2,
+                    operation: 'subtract',
+                    question: `${TRANSLATIONS.subtractDecimals}: ${num1} − ${num2} = ?`,
+                    correctAnswer: result,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.alignPoints}`,
+                        `${TRANSLATIONS.step} 2: გამოაკელი ჩვეულებრივ`,
+                        `${TRANSLATIONS.step} 3: ${TRANSLATIONS.keepSamePlace}`,
+                        `${TRANSLATIONS.answer}: ${result}`
+                    ],
+                    hint: TRANSLATIONS.rememberLineUp,
+                    level
+                };
+            } else if (level === 4) {
+                // Multiplying decimals
+                const num1 = (Math.floor(Math.random() * 35) + 15) / 10; // 1.5-4.9
+                const num2 = Math.floor(Math.random() * 4) + 2; // 2-5 (whole number)
+                const result = parseFloat((num1 * num2).toFixed(1));
+                
+                return {
+                    type: 'multiply',
+                    num1,
+                    num2,
+                    operation: 'multiply',
+                    question: `${TRANSLATIONS.multiplyDecimals}: ${num1} × ${num2} = ?`,
+                    correctAnswer: result,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.firstMultiply}: ${num1 * 10} × ${num2} = ${num1 * 10 * num2}`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.countPlaces}: ${num1} ${TRANSLATIONS.has} 1 ${TRANSLATIONS.decimalPlace}`,
+                        `${TRANSLATIONS.step} 3: ${TRANSLATIONS.putPoint}: ${result}`,
+                        `${TRANSLATIONS.answer}: ${result}`
+                    ],
+                    hint: TRANSLATIONS.countWhenMultiply,
+                    level
+                };
+            } else if (level === 5) {
+                // Dividing decimals
+                const divisor = Math.floor(Math.random() * 4) + 2; // 2-5
+                const quotient = (Math.floor(Math.random() * 30) + 15) / 10; // 1.5-4.4
+                const num1 = parseFloat((quotient * divisor).toFixed(1));
+                const result = quotient;
+                
+                return {
+                    type: 'divide',
+                    num1,
+                    num2: divisor,
+                    operation: 'divide',
+                    question: `${TRANSLATIONS.divideDecimals}: ${num1} ÷ ${divisor} = ?`,
+                    correctAnswer: result,
+                    steps: [
+                        `${TRANSLATIONS.step} 1: ${TRANSLATIONS.divideNormal} ${num1 * 10} ${divisor}-ზე = ${(num1 * 10) / divisor}`,
+                        `${TRANSLATIONS.step} 2: ${TRANSLATIONS.placeDecimal}: ${result}`,
+                        `${TRANSLATIONS.answer}: ${result}`
+                    ],
+                    hint: TRANSLATIONS.keepPlace,
+                    level
+                };
+            } else {
+                // Mixed practice & word problems
+                const problemTypes = ['add', 'subtract', 'multiply', 'word'];
+                const type = problemTypes[Math.floor(Math.random() * problemTypes.length)];
+                
+                if (type === 'word') {
+                    const scenarios = [
+                        {
+                            story: `იყიდე 2.5 კგ ვაშლი. რამდენია 3 ჩანთისთვის?`,
+                            num1: 2.5,
+                            num2: 3,
+                            operation: 'multiply',
+                            answer: 7.5
+                        },
+                        {
+                            story: `თოკი არის 5.8 მეტრი. მოაჭერი 2.3 მეტრი. რამდენი დარჩა?`,
+                            num1: 5.8,
+                            num2: 2.3,
+                            operation: 'subtract',
+                            answer: 3.5
+                        },
+                        {
+                            story: `ფასი არის 12.5 ლარი. გადაიხადე 20 ლარით. რამდენია ნაშთი?`,
+                            num1: 20,
+                            num2: 12.5,
+                            operation: 'subtract',
+                            answer: 7.5
+                        }
+                    ];
+                    
+                    const problem = scenarios[Math.floor(Math.random() * scenarios.length)];
+                    
+                    return {
+                        type: 'word_problem',
+                        story: problem.story,
+                        num1: problem.num1,
+                        num2: problem.num2,
+                        operation: problem.operation,
+                        question: problem.story,
+                        correctAnswer: problem.answer,
+                        steps: [
+                            `${TRANSLATIONS.step} 1: ${problem.operation === 'multiply' ? TRANSLATIONS.multiplyDecimals : TRANSLATIONS.subtractDecimals}`,
+                            `${TRANSLATIONS.step} 2: ${problem.num1} ${problem.operation === 'multiply' ? '×' : '−'} ${problem.num2} = ${problem.answer}`,
+                            `${TRANSLATIONS.answer}: ${problem.answer}`
+                        ],
+                        hint: TRANSLATIONS.rememberLineUp,
+                        level
+                    };
+                }
+                
+                // Regular mixed operations
+                const num1 = (Math.floor(Math.random() * 50) + 20) / 10;
+                const num2 = (Math.floor(Math.random() * 30) + 10) / 10;
+                let result, operation, opSymbol;
+                
+                if (type === 'add') {
+                    result = parseFloat((num1 + num2).toFixed(1));
+                    operation = 'add';
+                    opSymbol = '+';
+                } else if (type === 'subtract') {
+                    result = parseFloat((Math.max(num1, num2) - Math.min(num1, num2)).toFixed(1));
+                    operation = 'subtract';
+                    opSymbol = '−';
+                } else {
+                    const whole = Math.floor(Math.random() * 4) + 2;
+                    result = parseFloat((num1 * whole).toFixed(1));
+                    return {
+                        type: 'mixed',
+                        num1,
+                        num2: whole,
+                        operation: 'multiply',
+                        question: `${num1} × ${whole} = ?`,
+                        correctAnswer: result,
+                        hint: TRANSLATIONS.countWhenMultiply,
+                        level
+                    };
+                }
+                
+                return {
+                    type: 'mixed',
+                    num1: operation === 'subtract' ? Math.max(num1, num2) : num1,
+                    num2: operation === 'subtract' ? Math.min(num1, num2) : num2,
+                    operation,
+                    question: `${operation === 'subtract' ? Math.max(num1, num2) : num1} ${opSymbol} ${operation === 'subtract' ? Math.min(num1, num2) : num2} = ?`,
+                    correctAnswer: result,
+                    hint: TRANSLATIONS.rememberLineUp,
+                    level
+                };
+            }
+        };
+
+        const DecimalsApp = () => {
+            const [currentLevel, setCurrentLevel] = useState(1);
+            const [questions, setQuestions] = useState([]);
+            const [questionIndex, setQuestionIndex] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [attempts, setAttempts] = useState(0);
+            const [starsEarned, setStarsEarned] = useState(0);
+            const [lessonComplete, setLessonComplete] = useState(false);
+            const [showHint, setShowHint] = useState(false);
+            const [showDemo, setShowDemo] = useState(true);
+            const [demoStep, setDemoStep] = useState(0);
+
+            useEffect(() => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setAttempts(0);
+                setShowHint(false);
+                setLessonComplete(false);
+            }, [currentLevel]);
+
+            useEffect(() => {
+                if (showDemo && demoStep < 3) {
+                    const timer = setTimeout(() => {
+                        setDemoStep(demoStep + 1);
+                    }, 4000);
+                    return () => clearTimeout(timer);
+                }
+            }, [showDemo, demoStep]);
+
+            if (questions.length === 0) {
+                return <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-2xl">იტვირთება...</div>
+                </div>;
+            }
+
+            const currentQuestion = questions[questionIndex];
+
+            const generateAnswerOptions = () => {
+                const options = new Set();
+                options.add(currentQuestion.correctAnswer);
+                
+                let attempts = 0;
+                while (options.size < 4 && attempts < 20) {
+                    attempts++;
+                    const offset = [0.1, -0.1, 0.2, -0.2, 0.5, -0.5, 1, -1][Math.floor(Math.random() * 8)];
+                    const wrong = parseFloat((currentQuestion.correctAnswer + offset).toFixed(1));
+                    
+                    if (wrong > 0 && wrong !== currentQuestion.correctAnswer) {
+                        options.add(wrong);
+                    }
+                }
+                
+                while (options.size < 4) {
+                    const random = parseFloat((Math.random() * 10 + 1).toFixed(1));
+                    if (random !== currentQuestion.correctAnswer) {
+                        options.add(random);
+                    }
+                }
+                
+                return Array.from(options).slice(0, 4).sort(() => Math.random() - 0.5);
+            };
+
+            const answerOptions = generateAnswerOptions();
+
+            const handleAnswerClick = (answer) => {
+                if (showFeedback) return;
+                
+                setSelectedAnswer(answer);
+                setShowFeedback(true);
+                
+                if (Math.abs(answer - currentQuestion.correctAnswer) < 0.01) {
+                    setIsCorrect(true);
+                    const stars = attempts === 0 ? 3 : attempts === 1 ? 2 : 1;
+                    setStarsEarned(starsEarned + stars);
+                } else {
+                    setIsCorrect(false);
+                    setAttempts(attempts + 1);
+                    if (attempts >= 1) {
+                        setShowHint(true);
+                    }
+                }
+            };
+
+            const handleNext = () => {
+                if (questionIndex < questions.length - 1) {
+                    setQuestionIndex(questionIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowFeedback(false);
+                    setIsCorrect(false);
+                    setAttempts(0);
+                    setShowHint(false);
+                } else {
+                    setLessonComplete(true);
+                }
+            };
+
+            const handleTryAgain = () => {
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setIsCorrect(false);
+                setShowHint(false);
+            };
+
+            const handleStartOver = () => {
+                const newQuestions = Array.from({ length: 5 }, () => generateProblem(currentLevel));
+                setQuestions(newQuestions);
+                setQuestionIndex(0);
+                setLessonComplete(false);
+                setStarsEarned(0);
+                setSelectedAnswer(null);
+                setShowFeedback(false);
+                setAttempts(0);
+                setShowDemo(false);
+            };
+
+            const handleLevelChange = (level) => {
+                setCurrentLevel(level);
+                setStarsEarned(0);
+                setShowDemo(false);
+            };
+
+            if (showDemo) {
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+                        <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+                            {TRANSLATIONS.watchDemo} - {TRANSLATIONS.decimals}
+                        </h2>
+                        
+                        <div className="mb-6 p-6 bg-yellow-50 rounded-lg">
+                            {demoStep === 0 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">🔢</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.decimals}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.representParts}</p>
+                                </div>
+                            )}
+                            {demoStep === 1 && (
+                                <div className="text-center">
+                                    <div className="mb-6">
+                                        <PlaceValueChart number={23.45} />
+                                    </div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.example}: 23.45</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.readLeftRight}</p>
+                                </div>
+                            )}
+                            {demoStep >= 2 && (
+                                <div className="text-center">
+                                    <div className="text-5xl mb-4">✓</div>
+                                    <p className="text-xl mb-4">{TRANSLATIONS.lineUpToAdd}</p>
+                                    <p className="text-lg text-gray-700">{TRANSLATIONS.countWhenMultiply}</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="text-center">
+                            <button
+                                onClick={() => setShowDemo(false)}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2 mx-auto"
+                            >
+                                დავიწყოთ!
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (lessonComplete) {
+                const canProgress = currentLevel < 6 && starsEarned >= 10;
+                
+                return (
+                    <div className="w-full max-w-4xl mx-auto p-8 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg shadow-xl">
+                        <div className="text-center">
+                            <div className="text-6xl mb-4">🎉</div>
+                            <h2 className="text-3xl font-bold text-green-600 mb-4">
+                                {TRANSLATIONS.lessonComplete}
+                            </h2>
+                            <div className="flex justify-center gap-2 mb-6">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                            <p className="text-xl text-gray-700 mb-6">
+                                {TRANSLATIONS.starsEarned}: {starsEarned}
+                            </p>
+                            
+                            {canProgress && (
+                                <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                                    <p className="text-lg text-blue-800 mb-4">
+                                        🎊 შესანიშნავია! შეგიძლია გადახვიდე შემდეგ დონეზე!
+                                    </p>
+                                    <button
+                                        onClick={() => handleLevelChange(currentLevel + 1)}
+                                        className="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                                    >
+                                        შემდეგი დონე →
+                                    </button>
+                                </div>
+                            )}
+                            
+                            <button
+                                onClick={handleStartOver}
+                                className="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                            >
+                                {TRANSLATIONS.startOver}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-xl">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                            {TRANSLATIONS.title}
+                        </h1>
+                        <p className="text-lg text-gray-600 mb-4">
+                            {TRANSLATIONS.subtitle}
+                        </p>
+                        
+                        <div className="flex flex-wrap gap-2 mb-4">
+                            {[1, 2, 3, 4, 5, 6].map((level) => (
+                                <button
+                                    key={level}
+                                    onClick={() => handleLevelChange(level)}
+                                    className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                                        currentLevel === level 
+                                            ? 'bg-blue-500 text-white' 
+                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                    }`}
+                                >
+                                    {TRANSLATIONS.level} {level}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <div className="text-sm text-gray-600">
+                                {TRANSLATIONS.question} {questionIndex + 1} {questions.length}{TRANSLATIONS.of}
+                            </div>
+                            <div className="flex gap-1">
+                                {[...Array(Math.min(starsEarned, 15))].map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mb-8 p-6 bg-blue-50 rounded-lg shadow-md">
+                        <p className="text-xl font-semibold text-gray-800 mb-6 text-center">
+                            {currentQuestion.question}
+                        </p>
+                        
+                        {currentQuestion.operation && (currentQuestion.type === 'add' || currentQuestion.type === 'subtract') && (
+                            <div className="flex justify-center mb-6">
+                                <VerticalDecimalMath 
+                                    num1={currentQuestion.num1}
+                                    num2={currentQuestion.num2}
+                                    operation={currentQuestion.operation}
+                                    result={currentQuestion.correctAnswer}
+                                    showResult={showHint}
+                                />
+                            </div>
+                        )}
+                        
+                        {showHint && !isCorrect && (
+                            <div className="mt-6 p-4 bg-orange-50 border-l-4 border-orange-400 rounded">
+                                <p className="text-orange-800 font-semibold mb-2">
+                                    💡 {currentQuestion.hint}
+                                </p>
+                                {currentQuestion.steps && (
+                                    <div className="mt-4 space-y-2">
+                                        {currentQuestion.steps.map((step, idx) => (
+                                            <div key={idx} className="text-gray-700 bg-white p-3 rounded">
+                                                {step}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8 grid grid-cols-2 gap-4">
+                        {answerOptions.map((answer) => {
+                            const isSelected = selectedAnswer === answer;
+                            const isCorrectAnswer = Math.abs(answer - currentQuestion.correctAnswer) < 0.01;
+                            
+                            return (
+                                <button
+                                    key={answer}
+                                    onClick={() => handleAnswerClick(answer)}
+                                    disabled={showFeedback}
+                                    className={`
+                                        p-6 rounded-lg border-4 font-bold text-3xl transition-all
+                                        ${!showFeedback ? 'hover:border-blue-400 hover:bg-blue-50 cursor-pointer' : ''}
+                                        ${isSelected && showFeedback && isCorrectAnswer 
+                                            ? 'border-green-500 bg-green-100' 
+                                            : isSelected && showFeedback && !isCorrectAnswer
+                                            ? 'border-red-500 bg-red-100'
+                                            : 'border-gray-300 bg-white'
+                                        }
+                                    `}
+                                >
+                                    {answer}
+                                    {isSelected && showFeedback && (
+                                        <span className="ml-2">
+                                            {isCorrectAnswer ? '✓' : '✗'}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {showFeedback && (
+                        <div className={`
+                            p-6 rounded-lg shadow-md mb-6
+                            ${isCorrect ? 'bg-green-100 border-2 border-green-400' : 'bg-red-100 border-2 border-red-400'}
+                        `}>
+                            <div className="flex items-center gap-3">
+                                {isCorrect ? (
+                                    <>
+                                        <Check className="w-8 h-8 text-green-600" />
+                                        <span className="text-xl font-semibold text-green-800">
+                                            {TRANSLATIONS.correct}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <X className="w-8 h-8 text-red-600" />
+                                        <span className="text-xl font-semibold text-red-800">
+                                            {TRANSLATIONS.incorrect}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 justify-center">
+                        {showFeedback && isCorrect && (
+                            <button
+                                onClick={handleNext}
+                                className="px-8 py-4 bg-green-500 text-white rounded-lg font-semibold text-lg hover:bg-green-600 transition-colors flex items-center gap-2"
+                            >
+                                {questionIndex < questions.length - 1 ? TRANSLATIONS.nextQuestion : TRANSLATIONS.lessonComplete}
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        )}
+                        
+                        {showFeedback && !isCorrect && (
+                            <button
+                                onClick={handleTryAgain}
+                                className="px-8 py-4 bg-blue-500 text-white rounded-lg font-semibold text-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                {TRANSLATIONS.tryAgain}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DecimalsApp />);
+    </script>
+</body>
+</html>
